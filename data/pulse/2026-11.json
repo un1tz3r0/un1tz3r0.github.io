@@ -308,7 +308,7 @@
    }
   },
   "2026-11-18": {
-   "active": 276,
+   "active": 280,
    "hours": [
     0,
     0,
@@ -323,8 +323,8 @@
     28,
     21,
     26,
-    4,
-    0,
+    5,
+    3,
     0,
     0,
     0,
@@ -336,10 +336,16 @@
     0
    ],
    "apps": {
-    "browser": 193,
-    "other": 83
+    "browser": 196,
+    "other": 84
    },
    "projects": {
+    "claude-code:chan_01FKDa5Rn5Hi2cYoGv1SCGAR": {
+     "minutes": 3,
+     "activity": {
+      "claude-code": 3
+     }
+    },
     "un1tz3r0.github.io": {
      "minutes": 23,
      "files": 18,
@@ -366,7 +372,8 @@
     }
    },
    "sites": {
-    "code": 26
+    "code": 26,
+    "ai": 3
    },
    "web": [
     0,
@@ -383,7 +390,7 @@
     17,
     26,
     2,
-    0,
+    3,
     0,
     0,
     0,
