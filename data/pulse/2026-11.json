@@ -308,7 +308,7 @@
    }
   },
   "2026-11-18": {
-   "active": 280,
+   "active": 283,
    "hours": [
     0,
     0,
@@ -332,18 +332,18 @@
     0,
     0,
     0,
-    0,
+    3,
     0
    ],
    "apps": {
-    "browser": 196,
+    "browser": 199,
     "other": 84
    },
    "projects": {
     "claude-code:chan_01FKDa5Rn5Hi2cYoGv1SCGAR": {
-     "minutes": 3,
+     "minutes": 6,
      "activity": {
-      "claude-code": 3
+      "claude-code": 6
      }
     },
     "un1tz3r0.github.io": {
@@ -373,7 +373,7 @@
    },
    "sites": {
     "code": 26,
-    "ai": 3
+    "ai": 6
    },
    "web": [
     0,
@@ -398,7 +398,7 @@
     0,
     0,
     0,
-    0,
+    3,
     0
    ],
    "claude": {
