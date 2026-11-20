@@ -418,7 +418,7 @@
    }
   },
   "2026-11-19": {
-   "active": 31,
+   "active": 33,
    "hours": [
     0,
     3,
@@ -439,7 +439,7 @@
     14,
     0,
     0,
-    0,
+    2,
     0,
     0,
     0,
@@ -447,7 +447,7 @@
    ],
    "apps": {
     "browser": 17,
-    "other": 14
+    "other": 16
    },
    "projects": {
     "claude-code:chan_01FKDa5Rn5Hi2cYoGv1SCGAR": {
