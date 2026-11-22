@@ -554,10 +554,10 @@
    "projects": {}
   },
   "2026-11-22": {
-   "active": 60,
+   "active": 120,
    "hours": [
     60,
-    0,
+    60,
     0,
     0,
     0,
@@ -582,7 +582,7 @@
     0
    ],
    "apps": {
-    "other": 60
+    "other": 120
    },
    "projects": {
     "raspi-tools": {
