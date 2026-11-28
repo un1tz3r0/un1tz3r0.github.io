@@ -900,7 +900,7 @@
    }
   },
   "2026-11-28": {
-   "active": 220,
+   "active": 277,
    "hours": [
     50,
     60,
@@ -908,8 +908,8 @@
     52,
     0,
     0,
-    0,
-    0,
+    53,
+    4,
     0,
     0,
     0,
@@ -928,9 +928,9 @@
     0
    ],
    "apps": {
-    "other": 116,
+    "other": 151,
     "browser": 74,
-    "graphics": 30
+    "graphics": 52
    },
    "projects": {
     "un1tz3r0.github.io": {
