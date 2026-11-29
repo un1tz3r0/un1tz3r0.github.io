@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T12:01:39Z",
+ "generated": "2026-11-29T12:05:56Z",
  "machine": "fay",
  "publish": [
   "sessions",
@@ -120,6 +120,15 @@
     "claude-opus-5-5": 176883
    },
    "repos": {
+    "un1tz3r0/systemd-crypt-automount": {
+     "sessions": 1,
+     "tokens": {
+      "in": 6,
+      "out": 592,
+      "cache_read": 72132,
+      "cache_write": 25988
+     }
+    },
     "un1tz3r0/geo": {
      "sessions": 1,
      "tokens": {
@@ -207,22 +216,22 @@
   "2026-11-29": {
    "sessions": 1,
    "tokens": {
-    "in": 252,
-    "out": 207700,
-    "cache_read": 27222406,
-    "cache_write": 338387
+    "in": 258,
+    "out": 210573,
+    "cache_read": 28332942,
+    "cache_write": 342897
    },
    "models": {
-    "claude-opus-5-5": 207952
+    "claude-opus-5-5": 210831
    },
    "repos": {
     "un1tz3r0/funnelcake": {
      "sessions": 1,
      "tokens": {
-      "in": 252,
-      "out": 207700,
-      "cache_read": 27222406,
-      "cache_write": 338387
+      "in": 258,
+      "out": 210573,
+      "cache_read": 28332942,
+      "cache_write": 342897
      }
     }
    }

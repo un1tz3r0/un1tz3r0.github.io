@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T09:26:49Z",
+ "generated": "2026-11-29T12:05:54Z",
  "projects": {
   "chan_01FKDa5Rn5Hi2cYoGv1SCGAR": {
    "name": "un1tz3r0.github.io",
@@ -979,6 +979,7 @@
    "un1tz3r0/geo",
    "un1tz3r0/oeisrlvr",
    "un1tz3r0/raspi-tools",
+   "un1tz3r0/systemd-crypt-automount",
    "un1tz3r0/un1tz3r0.github.io",
    "un1tz3r0/vcvcomplexosc",
    "un1tz3r0/vcvmapper",
@@ -990,8 +991,21 @@
   "sessions": 26,
   "commits": 68,
   "first": "2025-09-04",
-  "last": "2026-11-28",
+  "last": "2026-11-29",
   "prs": [
+   {
+    "repo": "un1tz3r0/systemd-crypt-automount",
+    "number": 1,
+    "title": "CI: move to Node 24 actions; release 0.1.1",
+    "url": "https://github.com/un1tz3r0/systemd-crypt-automount/pull/1",
+    "state": "merged",
+    "created": "2026-11-29",
+    "merged": "2026-11-29",
+    "commits": 1,
+    "files": 3,
+    "additions": 4,
+    "deletions": 4
+   },
    {
     "repo": "un1tz3r0/un1tz3r0.github.io",
     "number": 22,
