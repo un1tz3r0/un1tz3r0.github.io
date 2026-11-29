@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T12:05:56Z",
+ "generated": "2026-11-29T13:01:43Z",
  "machine": "fay",
  "publish": [
   "sessions",
@@ -214,24 +214,33 @@
    }
   },
   "2026-11-29": {
-   "sessions": 1,
+   "sessions": 2,
    "tokens": {
-    "in": 258,
-    "out": 210573,
-    "cache_read": 28332942,
-    "cache_write": 342897
+    "in": 340,
+    "out": 295469,
+    "cache_read": 42834888,
+    "cache_write": 487817
    },
    "models": {
-    "claude-opus-5-5": 210831
+    "claude-opus-5-5": 295809
    },
    "repos": {
     "un1tz3r0/funnelcake": {
      "sessions": 1,
      "tokens": {
-      "in": 258,
-      "out": 210573,
-      "cache_read": 28332942,
-      "cache_write": 342897
+      "in": 326,
+      "out": 290318,
+      "cache_read": 42429182,
+      "cache_write": 428895
+     }
+    },
+    "un1tz3r0/un1tz3r0.github.io": {
+     "sessions": 1,
+     "tokens": {
+      "in": 14,
+      "out": 5151,
+      "cache_read": 405706,
+      "cache_write": 58922
      }
     }
    }

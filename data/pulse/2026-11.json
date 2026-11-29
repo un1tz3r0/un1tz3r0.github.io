@@ -1007,14 +1007,14 @@
    }
   },
   "2026-11-29": {
-   "active": 142,
+   "active": 200,
    "hours": [
     55,
     1,
     49,
     35,
+    58,
     2,
-    0,
     0,
     0,
     0,
@@ -1035,35 +1035,54 @@
     0
    ],
    "apps": {
-    "other": 105,
-    "browser": 37
+    "other": 155,
+    "browser": 45
    },
    "projects": {
     "funnelcake": {
-     "minutes": 42,
-     "files": 122,
+     "minutes": 68,
+     "files": 136,
      "ext": {
-      ".py": 34,
+      ".py": 37,
       ".json": 15,
-      "other": 12,
+      "other": 14,
       ".dat": 6,
       ".txt": 5,
       ".in": 4
      },
      "claude": {
       "conversations": 1,
-      "prompts": 9,
-      "minutes": 58,
-      "tokens": 546339
+      "prompts": 10,
+      "minutes": 80,
+      "tokens": 719539
+     }
+    },
+    "vfbd3": {
+     "minutes": 3,
+     "activity": {
+      "repo": 3
+     }
+    },
+    "un1tz3r0.github.io": {
+     "minutes": 0,
+     "claude": {
+      "conversations": 1,
+      "prompts": 1,
+      "minutes": 1,
+      "tokens": 64087
      }
     }
+   },
+   "sites": {
+    "code": 3,
+    "video": 3
    },
    "web": [
     32,
     0,
     0,
     3,
-    2,
+    10,
     0,
     0,
     0,
@@ -1086,10 +1105,10 @@
    ],
    "claude": {
     "code": {
-     "conversations": 1,
-     "prompts": 9,
-     "minutes": 58,
-     "tokens": 546339
+     "conversations": 2,
+     "prompts": 11,
+     "minutes": 81,
+     "tokens": 783626
     }
    }
   }
