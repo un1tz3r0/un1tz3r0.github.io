@@ -1007,15 +1007,15 @@
    }
   },
   "2026-11-29": {
-   "active": 200,
+   "active": 260,
    "hours": [
     55,
     1,
     49,
     35,
     58,
+    60,
     2,
-    0,
     0,
     0,
     0,
@@ -1035,7 +1035,7 @@
     0
    ],
    "apps": {
-    "other": 155,
+    "other": 215,
     "browser": 45
    },
    "projects": {
@@ -1052,8 +1052,8 @@
      },
      "claude": {
       "conversations": 1,
-      "prompts": 10,
-      "minutes": 80,
+      "prompts": 11,
+      "minutes": 85,
       "tokens": 719539
      }
     },
@@ -1106,8 +1106,8 @@
    "claude": {
     "code": {
      "conversations": 2,
-     "prompts": 11,
-     "minutes": 81,
+     "prompts": 12,
+     "minutes": 86,
      "tokens": 783626
     }
    }
