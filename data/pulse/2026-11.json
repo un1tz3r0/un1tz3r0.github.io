@@ -1007,12 +1007,12 @@
    }
   },
   "2026-11-29": {
-   "active": 59,
+   "active": 106,
    "hours": [
     55,
     1,
-    3,
-    0,
+    49,
+    1,
     0,
     0,
     0,
@@ -1035,10 +1035,29 @@
     0
    ],
    "apps": {
-    "browser": 32,
-    "other": 27
+    "other": 74,
+    "browser": 32
    },
-   "projects": {},
+   "projects": {
+    "funnelcake": {
+     "minutes": 24,
+     "files": 100,
+     "ext": {
+      ".py": 24,
+      ".json": 15,
+      "other": 10,
+      ".dat": 6,
+      ".in": 4,
+      ".xml": 4
+     },
+     "claude": {
+      "conversations": 1,
+      "prompts": 4,
+      "minutes": 32,
+      "tokens": 414052
+     }
+    }
+   },
    "web": [
     32,
     0,
@@ -1064,7 +1083,15 @@
     0,
     0,
     0
-   ]
+   ],
+   "claude": {
+    "code": {
+     "conversations": 1,
+     "prompts": 4,
+     "minutes": 32,
+     "tokens": 414052
+    }
+   }
   }
  },
  "tz": "-08:00"
