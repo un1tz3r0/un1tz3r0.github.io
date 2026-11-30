@@ -1049,100 +1049,12 @@
    }
   },
   "2026-11-29": {
-   "active": 756,
+   "active": 18,
    "hours": [
-    55,
-    1,
-    49,
-    35,
-    58,
-    60,
-    32,
-    44,
-    6,
     0,
     0,
     0,
-    0,
-    6,
-    24,
-    45,
-    60,
-    56,
-    56,
-    7,
-    36,
-    60,
-    56,
-    10
-   ],
-   "apps": {
-    "other": 559,
-    "browser": 197
-   },
-   "projects": {
-    "funnelcake": {
-     "minutes": 108,
-     "files": 159,
-     "ext": {
-      ".py": 41,
-      "other": 24,
-      ".json": 15,
-      ".dat": 6,
-      ".txt": 5,
-      ".in": 4
-     },
-     "claude": {
-      "conversations": 1,
-      "prompts": 15,
-      "minutes": 141,
-      "tokens": 1349124
-     }
-    },
-    "raspi-tools": {
-     "minutes": 20,
-     "files": 1,
-     "ext": {
-      ".qcow2": 1
-     }
-    },
-    "un1tz3r0.github.io": {
-     "minutes": 17,
-     "files": 33,
-     "ext": {
-      ".py": 9,
-      "other": 2,
-      ".json": 2,
-      ".md": 2,
-      ".98da54ac295b": 1,
-      ".56d5866cbbb8": 1
-     },
-     "claude": {
-      "conversations": 1,
-      "prompts": 4,
-      "minutes": 33,
-      "tokens": 598352
-     }
-    },
-    "vfbd3": {
-     "minutes": 3,
-     "activity": {
-      "repo": 3
-     }
-    }
-   },
-   "sites": {
-    "code": 3,
-    "video": 3
-   },
-   "web": [
-    32,
-    0,
-    0,
-    3,
-    10,
-    0,
-    3,
+    18,
     0,
     0,
     0,
@@ -1152,75 +1064,28 @@
     0,
     0,
     0,
-    17,
-    19,
-    56,
-    7,
-    36,
-    14,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
     0,
     0
    ],
-   "claude": {
-    "code": {
-     "conversations": 2,
-     "prompts": 19,
-     "minutes": 174,
-     "tokens": 1947476
-    }
-   }
+   "apps": {
+    "other": 18
+   },
+   "projects": {}
   },
   "2026-11-30": {
-   "active": 212,
+   "active": 63,
    "hours": [
-    0,
-    42,
+    45,
     7,
-    59,
-    21,
-    0,
-    42,
-    41,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "apps": {
-    "other": 201,
-    "browser": 11
-   },
-   "projects": {
-    "vcvspools": {
-     "minutes": 11,
-     "activity": {
-      "releases": 11
-     }
-    }
-   },
-   "sites": {
-    "code": 11
-   },
-   "web": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
     11,
     0,
     0,
@@ -1237,8 +1102,78 @@
     0,
     0,
     0,
+    0,
+    0,
+    0,
+    0,
+    0,
     0
-   ]
+   ],
+   "apps": {
+    "other": 59,
+    "browser": 4
+   },
+   "projects": {
+    "un1tz3r0.github.io": {
+     "minutes": 12,
+     "files": 194,
+     "ext": {
+      ".js": 122,
+      ".json": 28,
+      ".py": 28,
+      ".md": 4,
+      ".html": 3,
+      ".toml": 3
+     },
+     "claude": {
+      "conversations": 1,
+      "prompts": 12,
+      "minutes": 20,
+      "tokens": 132961
+     }
+    }
+   },
+   "web": [
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "claude": {
+    "code": {
+     "conversations": 1,
+     "prompts": 12,
+     "minutes": 20,
+     "tokens": 132961
+    },
+    "items": [
+     {
+      "source": "code",
+      "title": "Data directory conflicts",
+      "project": "un1tz3r0.github.io"
+     }
+    ]
+   }
   }
  },
  "tz": "-08:00"
