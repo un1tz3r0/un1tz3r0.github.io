@@ -1007,7 +1007,7 @@
    }
   },
   "2026-11-29": {
-   "active": 684,
+   "active": 740,
    "hours": [
     55,
     1,
@@ -1030,21 +1030,21 @@
     56,
     7,
     36,
-    54,
-    0,
+    60,
+    50,
     0
    ],
    "apps": {
-    "other": 487,
+    "other": 543,
     "browser": 197
    },
    "projects": {
     "funnelcake": {
-     "minutes": 89,
-     "files": 141,
+     "minutes": 108,
+     "files": 159,
      "ext": {
-      ".py": 38,
-      "other": 16,
+      ".py": 41,
+      "other": 24,
       ".json": 15,
       ".dat": 6,
       ".txt": 5,
@@ -1052,9 +1052,9 @@
      },
      "claude": {
       "conversations": 1,
-      "prompts": 13,
-      "minutes": 111,
-      "tokens": 1010786
+      "prompts": 14,
+      "minutes": 136,
+      "tokens": 1349124
      }
     },
     "raspi-tools": {
@@ -1064,19 +1064,28 @@
       ".qcow2": 1
      }
     },
+    "un1tz3r0.github.io": {
+     "minutes": 17,
+     "files": 33,
+     "ext": {
+      ".py": 9,
+      "other": 2,
+      ".json": 2,
+      ".md": 2,
+      ".98da54ac295b": 1,
+      ".56d5866cbbb8": 1
+     },
+     "claude": {
+      "conversations": 1,
+      "prompts": 3,
+      "minutes": 28,
+      "tokens": 598352
+     }
+    },
     "vfbd3": {
      "minutes": 3,
      "activity": {
       "repo": 3
-     }
-    },
-    "un1tz3r0.github.io": {
-     "minutes": 0,
-     "claude": {
-      "conversations": 1,
-      "prompts": 1,
-      "minutes": 1,
-      "tokens": 64087
      }
     }
    },
@@ -1113,9 +1122,9 @@
    "claude": {
     "code": {
      "conversations": 2,
-     "prompts": 14,
-     "minutes": 112,
-     "tokens": 1074873
+     "prompts": 17,
+     "minutes": 164,
+     "tokens": 1947476
     }
    }
   }
