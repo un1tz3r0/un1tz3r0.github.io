@@ -1007,7 +1007,7 @@
    }
   },
   "2026-11-29": {
-   "active": 477,
+   "active": 533,
    "hours": [
     55,
     1,
@@ -1026,8 +1026,8 @@
     24,
     45,
     60,
+    56,
     2,
-    0,
     0,
     0,
     0,
@@ -1035,8 +1035,8 @@
     0
    ],
    "apps": {
-    "other": 412,
-    "browser": 65
+    "other": 447,
+    "browser": 86
    },
    "projects": {
     "funnelcake": {
@@ -1052,13 +1052,13 @@
      },
      "claude": {
       "conversations": 1,
-      "prompts": 12,
-      "minutes": 106,
+      "prompts": 13,
+      "minutes": 111,
       "tokens": 1010786
      }
     },
     "raspi-tools": {
-     "minutes": 10,
+     "minutes": 20,
      "files": 1,
      "ext": {
       ".qcow2": 1
@@ -1102,8 +1102,8 @@
     0,
     0,
     17,
-    0,
-    0,
+    19,
+    2,
     0,
     0,
     0,
@@ -1113,8 +1113,8 @@
    "claude": {
     "code": {
      "conversations": 2,
-     "prompts": 13,
-     "minutes": 107,
+     "prompts": 14,
+     "minutes": 112,
      "tokens": 1074873
     }
    }
