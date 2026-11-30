@@ -1,6 +1,73 @@
 {
- "generated": "2026-11-29T12:05:54Z",
+ "generated": "2026-11-30T09:32:08Z",
  "projects": {
+  "chan_01XRgXcSr2GQypjGJdvvDKr4": {
+   "repos": [
+    "un1tz3r0/vcvspools"
+   ],
+   "sessions": 1,
+   "commits": 46,
+   "first": "2026-11-26",
+   "last": "2026-11-30",
+   "prs": [
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 5,
+     "title": "2.10–2.11: Per-slice sends and CV, resizable 40–120 HP panel",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/5",
+     "state": "merged",
+     "created": "2026-11-26",
+     "merged": "2026-11-30",
+     "commits": 3,
+     "files": 23,
+     "additions": 246,
+     "deletions": 38,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 4,
+     "title": "Milestones 2.7–2.8: Loop, Auto-loop and Stretch tails, SLICE page, performance, docs",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/4",
+     "state": "merged",
+     "created": "2026-11-26",
+     "merged": "2026-11-26",
+     "commits": 9,
+     "files": 43,
+     "additions": 2246,
+     "deletions": 85,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 3,
+     "title": "Milestones 2.1–2.6: import, playback, slicing, tone, loop mode, panel and display",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/3",
+     "state": "merged",
+     "created": "2026-11-26",
+     "merged": "2026-11-26",
+     "commits": 31,
+     "files": 104,
+     "additions": 39590,
+     "deletions": 68,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 2,
+     "title": "Planning docs + 2.1 Foundation and import",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/2",
+     "state": "merged",
+     "created": "2026-11-26",
+     "merged": "2026-11-26",
+     "commits": 4,
+     "files": 17,
+     "additions": 8317,
+     "deletions": 25,
+     "by": "un1tz3r0"
+    }
+   ]
+  },
   "chan_01FKDa5Rn5Hi2cYoGv1SCGAR": {
    "name": "un1tz3r0.github.io",
    "site": [
@@ -149,75 +216,9 @@
      "created": "2026-10-21",
      "merged": "2026-10-28",
      "commits": 3,
-     "files": 582,
-     "additions": 12135,
-     "deletions": 274,
-     "by": "un1tz3r0"
-    }
-   ]
-  },
-  "chan_01XRgXcSr2GQypjGJdvvDKr4": {
-   "repos": [
-    "un1tz3r0/vcvspools"
-   ],
-   "sessions": 1,
-   "commits": 45,
-   "first": "2026-11-26",
-   "last": "2026-11-26",
-   "prs": [
-    {
-     "repo": "un1tz3r0/vcvspools",
-     "number": 5,
-     "title": "2.10–2.11: Per-slice sends and CV, resizable 40–120 HP panel",
-     "url": "https://github.com/un1tz3r0/vcvspools/pull/5",
-     "state": "open",
-     "created": "2026-11-26",
-     "commits": 3,
-     "files": 23,
-     "additions": 246,
-     "deletions": 38,
-     "by": "un1tz3r0"
-    },
-    {
-     "repo": "un1tz3r0/vcvspools",
-     "number": 4,
-     "title": "Milestones 2.7–2.8: Loop, Auto-loop and Stretch tails, SLICE page, performance, docs",
-     "url": "https://github.com/un1tz3r0/vcvspools/pull/4",
-     "state": "merged",
-     "created": "2026-11-26",
-     "merged": "2026-11-26",
-     "commits": 9,
-     "files": 43,
-     "additions": 2246,
-     "deletions": 85,
-     "by": "un1tz3r0"
-    },
-    {
-     "repo": "un1tz3r0/vcvspools",
-     "number": 3,
-     "title": "Milestones 2.1–2.6: import, playback, slicing, tone, loop mode, panel and display",
-     "url": "https://github.com/un1tz3r0/vcvspools/pull/3",
-     "state": "merged",
-     "created": "2026-11-26",
-     "merged": "2026-11-26",
-     "commits": 31,
-     "files": 104,
-     "additions": 39590,
-     "deletions": 68,
-     "by": "un1tz3r0"
-    },
-    {
-     "repo": "un1tz3r0/vcvspools",
-     "number": 2,
-     "title": "Planning docs + 2.1 Foundation and import",
-     "url": "https://github.com/un1tz3r0/vcvspools/pull/2",
-     "state": "merged",
-     "created": "2026-11-26",
-     "merged": "2026-11-26",
-     "commits": 4,
-     "files": 17,
-     "additions": 8317,
-     "deletions": 25,
+     "files": 0,
+     "additions": 0,
+     "deletions": 0,
      "by": "un1tz3r0"
     }
    ]
@@ -991,8 +992,21 @@
   "sessions": 26,
   "commits": 68,
   "first": "2025-09-04",
-  "last": "2026-11-29",
+  "last": "2026-11-30",
   "prs": [
+   {
+    "repo": "un1tz3r0/un1tz3r0.github.io",
+    "number": 24,
+    "title": "Gallery albums, a videos section and a home page",
+    "url": "https://github.com/un1tz3r0/un1tz3r0.github.io/pull/24",
+    "state": "merged",
+    "created": "2026-11-30",
+    "merged": "2026-11-30",
+    "commits": 2,
+    "files": 13,
+    "additions": 2097,
+    "deletions": 146
+   },
    {
     "repo": "un1tz3r0/systemd-crypt-automount",
     "number": 1,
