@@ -1007,7 +1007,7 @@
    }
   },
   "2026-11-29": {
-   "active": 417,
+   "active": 477,
    "hours": [
     55,
     1,
@@ -1025,8 +1025,8 @@
     6,
     24,
     45,
+    60,
     2,
-    0,
     0,
     0,
     0,
@@ -1035,26 +1035,33 @@
     0
    ],
    "apps": {
-    "other": 369,
-    "browser": 48
+    "other": 412,
+    "browser": 65
    },
    "projects": {
     "funnelcake": {
-     "minutes": 68,
-     "files": 136,
+     "minutes": 89,
+     "files": 141,
      "ext": {
-      ".py": 37,
+      ".py": 38,
+      "other": 16,
       ".json": 15,
-      "other": 14,
       ".dat": 6,
       ".txt": 5,
       ".in": 4
      },
      "claude": {
       "conversations": 1,
-      "prompts": 11,
-      "minutes": 85,
-      "tokens": 719539
+      "prompts": 12,
+      "minutes": 106,
+      "tokens": 1010786
+     }
+    },
+    "raspi-tools": {
+     "minutes": 10,
+     "files": 1,
+     "ext": {
+      ".qcow2": 1
      }
     },
     "vfbd3": {
@@ -1094,7 +1101,7 @@
     0,
     0,
     0,
-    0,
+    17,
     0,
     0,
     0,
@@ -1106,9 +1113,9 @@
    "claude": {
     "code": {
      "conversations": 2,
-     "prompts": 12,
-     "minutes": 86,
-     "tokens": 783626
+     "prompts": 13,
+     "minutes": 107,
+     "tokens": 1074873
     }
    }
   }

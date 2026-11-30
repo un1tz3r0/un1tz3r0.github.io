@@ -9,6 +9,11 @@
   "name": "geo",
   "url": "https://github.com/un1tz3r0/geo"
  },
+ "raspi-tools": {
+  "type": "github",
+  "name": "raspi-tools",
+  "url": "https://github.com/un1tz3r0/raspi-tools"
+ },
  "speak-rack2-plugin": {
   "type": "github",
   "name": "speak-rack2-plugin",
