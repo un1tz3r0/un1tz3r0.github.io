@@ -74,9 +74,16 @@ def write_json(path: Path, obj) -> None:
 
 def write_rows(path: Path, head: dict, key: str, rows: list) -> None:
     """JSON object whose `key` list holds one compact row per line, so git diffs stay one line per change."""
+    write_tables(path, head, {key: rows})
+
+
+def write_tables(path: Path, head: dict, tables: dict[str, list]) -> None:
+    """write_rows with several lists, each a key of the object, in the order given."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    lines = ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in rows)
-    path.write_text(json.dumps({**head, key: []}, ensure_ascii=False)[:-3] + f'[\n{lines}\n]}}\n')
+    row = lambda r: json.dumps(r, ensure_ascii=False, separators=(',', ':'))
+    parts = [json.dumps(head, ensure_ascii=False)[1:-1]] if head else []
+    parts += [f'{json.dumps(k)}: [\n' + ',\n'.join(map(row, rows)) + '\n]' if rows else f'{json.dumps(k)}: []' for k, rows in tables.items()]
+    path.write_text('{' + ', '.join(parts) + '}\n')
 
 
 async def run(*cmd: str, cwd=None, check=True, shell=False, env: dict | None = None) -> str:

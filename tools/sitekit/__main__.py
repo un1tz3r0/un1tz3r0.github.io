@@ -10,7 +10,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import claude, compose, demos, gallery, gitremote, history, importers, mirror, pulse, update
+from . import claude, compose, demos, gitremote, history, importers, media_cli, mirror, pulse, update
+from .listing import Problem
 from .common import expand, find_site, load_toml
 from .feed import Feed
 
@@ -25,7 +26,7 @@ def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog='sitekit', description=__doc__)
     ap.add_argument('--site', type=Path, help='site checkout (default: nearest folder with a site.toml)')
     ap.add_argument('--no-commit', action='store_true',
-                    help="leave feed changes uncommitted (post, status, link, media, rm, import and sync commit what they change)")
+                    help="leave changes uncommitted (post, status, link, media, rm, import, sync, gallery and video commit what they change)")
     sub = ap.add_subparsers(dest='cmd', required=True)
 
     h = sub.add_parser('history', help='rebuild data/github.json and the commit entries of the feed from git')
@@ -75,16 +76,7 @@ def parser() -> argparse.ArgumentParser:
 
     sub.add_parser('sync', help="import new entries from every feed listed in site.toml's [[feeds]]")
 
-    ga = sub.add_parser('gallery', help='add images, GIFs, videos or YouTube links to the gallery, or remove them')
-    gsub = ga.add_subparsers(dest='action', required=True)
-    gadd = gsub.add_parser('add', help='transcode files into gallery/ (GIFs become video loops) and list them in data/gallery.json')
-    gadd.add_argument('sources', nargs='+', help='files or YouTube links')
-    gadd.add_argument('--title', help='caption for every source in this batch')
-    gadd.add_argument('--masters', type=Path, help='also write full-size copies here (default: [media].masters in site.toml)')
-    gadd.add_argument('--refresh', action='store_true', help='encode sources already in the gallery again (e.g. to make their masters)')
-    gadd.add_argument('--jobs', type=int, default=os.cpu_count() or 4)
-    grm = gsub.add_parser('rm', help='remove items by id, with their previews')
-    grm.add_argument('ids', nargs='+')
+    media_cli.add_parsers(sub)
 
     sub.add_parser('mirror', help="upload [media].masters to the [media].remote bucket, then point the gallery at [media].base")
     sub.add_parser('backup', help="copy the [media].remote bucket to [media].backup, keeping replaced and deleted files by date")
@@ -174,13 +166,22 @@ async def dispatch(a: argparse.Namespace) -> None:
                      else await importers.syndication(a.url, a.source, a.kind))
         case 'sync':
             added = await importers.sync(load_toml(site / 'site.toml').get('feeds', []), feed.urls())
-        case 'gallery':
-            media = load_toml(site / 'site.toml').get('media', {})
-            if a.action == 'rm':
-                print('\n'.join(gallery.remove(site, a.ids, media.get('base', ''))) or 'nothing removed')
-            else:
-                masters = a.masters or (expand(media['masters']) if media.get('masters') else None)
-                await gallery.add(site, a.sources, media.get('base', ''), a.title, masters, a.jobs, a.refresh)
+        case 'gallery' | 'video' | 'videos':
+            try:
+                if a.cmd == 'gallery':
+                    lines, store = await media_cli.gallery(a, site, load_toml(site / 'site.toml').get('media', {}))
+                else:
+                    lines, store = await media_cli.video(a, site)
+            except (Problem, RuntimeError, OSError) as e:
+                sys.exit(f'sitekit: {e}')
+            print('\n'.join(lines))
+            if store.did and not a.no_commit:
+                msg = f"{'gallery' if a.cmd == 'gallery' else 'videos'}: {'; '.join(store.did)}"
+                try:
+                    if await gitremote.commit(site, store.touched, msg[:200]):
+                        print(f'committed: {msg[:200]}')
+                except RuntimeError as e:
+                    print(f'sitekit: saved but not committed: {e}', file=sys.stderr)
         case 'mirror':
             await mirror.push(site, load_toml(site / 'site.toml').get('media', {}))
         case 'backup':

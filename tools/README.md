@@ -53,7 +53,8 @@ checkout of its own, then commits and pushes. If `[media]` sets `remote` and `ba
 | `data/projects.json` | you | Projects, groups and how they relate. Repos you don't list still show up, under *Other repos* or *Forks*. |
 | `data/demos.json` | you | The demos shelf; entries with a `build` table are built by `sitekit demos`. |
 | `data/site.json` | you | Name, tagline, about text and links. |
-| `data/gallery.json` | `sitekit gallery` | Gallery pieces, newest first; previews in `gallery/`. |
+| `data/gallery.json` | `sitekit gallery` | Albums, and gallery images newest first; web copies in `gallery/`. |
+| `data/videos.json` | `sitekit video` | The videos section: YouTube videos in page order. |
 | `data/github.json` | `sitekit history` | Commits per day for every repo with your commits. |
 | `data/feed/YYYY-MM.json` | everything else | The activity log, one month per file, one entry per line. |
 | `data/pulse/YYYY-MM.json` | `sitekit pulse` | Daily keyboard-time aggregates from your computer. |
@@ -369,16 +370,86 @@ web = "counts"
 
 ## The gallery
 
+The gallery holds **images**: stills, loops (animated GIFs and short silent clips) and video files. **Albums** arrange
+them. An album is an ordered list of image ids, so one image can sit in several albums. Each album has a title,
+subtitle, markdown description, date, location, cover and thumbnail. Everything lives in `data/gallery.json`, with the
+web copies in `gallery/`. Every command commits what it changes, unless you pass `--no-commit`.
+
 ```sh
-sitekit gallery add ~/art/*.gif                  # animated GIFs become silent video loops, single frames become WebP
-sitekit gallery add clip.mp4 --title "Night run" # a video with sound keeps it and gets player controls
-sitekit gallery add https://youtu.be/VIDEO_ID    # a YouTube video, embedded only when someone opens it
-sitekit gallery rm animout-11                    # by id, with its preview files
+sitekit gallery album create "Summer Trip" --subtitle "Lisbon, June 2021" --location Lisbon
+sitekit gallery add ~/Pictures/2021-lisbon --to summer-trip   # a folder: every image in it, in name order
+sitekit gallery add https://example.net/shot.jpg --to summer-trip --title "Alfama at dusk"
+sitekit gallery ls                                             # albums
+sitekit gallery ls summer-trip                                 # one album's images, numbered
+sitekit gallery album edit summer-trip                         # every field, plus the story, in $EDITOR
+sitekit gallery album cover summer-trip '#1' '#4' '#9'         # covers to cycle through on the album page
+sitekit gallery album feature summer-trip                      # into the carousels on the gallery and home pages
+sitekit gallery image move '#9' first --in summer-trip
+sitekit gallery album download summer-trip -o ~/Desktop/trip   # numbered in album order
 ```
 
-Each piece gets a small preview in `gallery/` (loops up to 640 px tall, about 0.5 MB each) and a row in
-`data/gallery.json`. The same file added twice is skipped. Ids come from file names, and a batch is listed highest
-number first.
+Stills become WebP, at most 2560 px on the long edge. Their date comes from EXIF, and phone photos come out the right
+way up. GIFs become H.264 loops. Each image also gets a 480 px poster. With `[media].masters` set, a full-size copy
+goes there too (see *Hosting media*). Ids come from file names, and adding the same file twice is skipped. Adding a
+file that's already in the gallery with `--to` just files it into that album.
+
+**Naming images.** Wherever a command takes images, you can give any mix of:
+
+| | |
+| --- | --- |
+| `animout-12` | an id |
+| `animout-1*` | a glob |
+| `#3`, `#-1`, `#3-#9` | positions and ranges: in the album named by `--in`/`--from`/the command, else in the whole gallery (newest first) |
+| `album:summer-trip` | every image in an album |
+| `kind:still`, `kind:loop`, `kind:video` | by kind |
+| `is:hidden`, `is:shown`, `is:orphan` | hidden or not, or in no album |
+
+**Positions** for `move`, `--at` and `album create --at`: `first`, `last`, `up [N]`, `down [N]`, `to N`, `before REF`,
+`after REF`. Several things move together and keep their order: `sitekit gallery image move '#7-#9' before '#2' --in summer-trip`.
+
+| Images: `sitekit gallery image …` | |
+| --- | --- |
+| `add SOURCE… [--to ALBUM]… [--at POS] [--title --caption --alt --date --location --id --hidden]` | files, folders or URLs (`gallery add` for short) |
+| `ls [REF…] [--in ALBUM]` | list, with the albums each is in |
+| `edit REF [--title --caption --alt --date --location]` | no options: `$EDITOR`; `''` clears a field; `--caption @file.md` or `-` reads it |
+| `show REF…` / `hide REF…` | hidden images stay in the data (the repo is public) but the site leaves them out |
+| `move REF… POS [--in ALBUM]` | reorder in the gallery or in one album |
+| `rename REF NEW` | new id; files and album places follow |
+| `replace REF FILE` | a new file under the same id, words and albums |
+| `rm REF… [--from ALBUM]` | out of one album, or (without `--from`) off the site with its web copies (`gallery rm` for short) |
+| `info REF` · `download REF… [-o DIR] [--preview]` | everything about one image · copy masters (or web copies) out |
+
+| Albums: `sitekit gallery album …` | |
+| --- | --- |
+| `create NAME [REF…] [--title --subtitle --description --date --location --featured --hidden --at POS]` | |
+| `edit ALBUM [same options] [--cover SPEC…] [--thumb SPEC]` | no options: `$EDITOR` |
+| `add ALBUM REF… [--at POS]` · `remove ALBUM REF…` | file images in, take them out (they stay in the gallery) |
+| `move ALBUM… POS` · `sort ALBUM [--by date\|added\|title\|id\|random] [--reverse]` | the albums' order, an album's order |
+| `cover ALBUM collage\|random\|REF…` · `thumb ALBUM collage\|random\|REF` | collage (the default) is the first four images |
+| `feature` / `unfeature` / `show` / `hide ALBUM…` | |
+| `rename ALBUM NEW` · `rm ALBUM… [--purge]` | `--purge` also deletes images no other album holds |
+| `ls` · `images ALBUM` · `info ALBUM` · `download ALBUM [-o DIR]` | |
+
+On the site, `#gallery` shows featured albums in a carousel above every album, as masonry cards or a paged list. You
+can sort by the order you set, the album's date, or when it was created or last changed. `#gallery/ALBUM` cycles the
+album's covers above its story and images. `#gallery/all` shows every image. Empty and hidden albums are left out.
+
+## Videos
+
+The videos section is a list of YouTube links in `data/videos.json`. You upload to YouTube yourself, then:
+
+```sh
+sitekit video add https://youtu.be/VIDEO_ID --project windchime --tag synth --featured
+sitekit video edit VIDEO_ID                 # title, description, date, project, tags, flags in $EDITOR
+sitekit video ls
+```
+
+`add` reads the title, poster and publish date from YouTube's public pages; no API key is needed. Your own `--title`,
+`--description` or `--date` win. Each video is also posted to the activity log on its publish date, unless you pass
+`--no-feed`. Hiding or removing a video takes it out of the log too. Videos are named by id, URL, glob, `#N` or
+`is:featured|hidden|shown`. The rest: `rm`, `show`/`hide`, `feature`/`unfeature` (the home page's carousel),
+`move REF… POS`, `sort [--reverse]`, `refresh [REF…]` (read YouTube again) and `info`. The site loads a player only
+when someone presses play.
 
 ## Hosting media
 
@@ -396,7 +467,7 @@ backup = "/mnt/ssd/site-media"        # where `sitekit backup` keeps its copy
 
 ```sh
 git archive 3b18d7f gallery | tar -x -C /tmp     # the original GIFs, from before they were converted
-sitekit gallery add /tmp/gallery/*.gif --refresh # write full-size masters for pieces already in the gallery
+sitekit gallery add /tmp/gallery/*.gif --refresh # write full-size masters for images already in the gallery
 sitekit mirror                                   # make the bucket match masters/, then point the site at base
 sitekit backup                                   # copy the bucket to backup/current; old versions go to backup/history/<time>
 ```
