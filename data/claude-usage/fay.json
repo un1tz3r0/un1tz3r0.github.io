@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-30T17:40:20Z",
+ "generated": "2026-11-30T18:40:21Z",
  "machine": "fay",
  "publish": [
   "sessions",
@@ -241,6 +241,29 @@
       "out": 113019,
       "cache_read": 9797693,
       "cache_write": 485209
+     }
+    }
+   }
+  },
+  "2026-11-30": {
+   "sessions": 1,
+   "tokens": {
+    "in": 10,
+    "out": 1889,
+    "cache_read": 338727,
+    "cache_write": 38025
+   },
+   "models": {
+    "claude-opus-5-5": 1899
+   },
+   "repos": {
+    "un1tz3r0/funnelcake": {
+     "sessions": 1,
+     "tokens": {
+      "in": 10,
+      "out": 1889,
+      "cache_read": 338727,
+      "cache_write": 38025
      }
     }
    }
