@@ -554,12 +554,12 @@
    "projects": {}
   },
   "2026-11-22": {
-   "active": 120,
+   "active": 240,
    "hours": [
     60,
     60,
-    0,
-    0,
+    60,
+    60,
     0,
     0,
     0,
@@ -582,180 +582,130 @@
     0
    ],
    "apps": {
-    "other": 120
-   },
-   "projects": {
-    "raspi-tools": {
-     "minutes": 4,
-     "files": 1,
-     "ext": {
-      ".qcow2": 1
-     }
-    },
-    "vfbd3": {
-     "minutes": 24,
-     "files": 20,
-     "ext": {
-      ".py": 7,
-      "other": 5,
-      ".txt": 5,
-      ".md": 1,
-      ".ipynb": 1,
-      ".tag": 1
-     },
-     "claude": {
-      "conversations": 1,
-      "prompts": 3,
-      "minutes": 16,
-      "tokens": 121816
-     }
-    },
-    "un1tz3r0.github.io": {
-     "minutes": 0,
-     "claude": {
-      "conversations": 1,
-      "prompts": 15,
-      "minutes": 36,
-      "tokens": 232856
-     }
-    }
-   },
-   "claude": {
-    "code": {
-     "conversations": 2,
-     "prompts": 18,
-     "minutes": 52,
-     "tokens": 354672
-    }
-   }
-  },
-  "2026-11-23": {
-   "active": 420,
-   "hours": [
-    42,
-    0,
-    0,
-    4,
-    32,
-    21,
-    0,
-    4,
-    26,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    7,
-    44,
-    22,
-    28,
-    49,
-    39,
-    45,
-    57
-   ],
-   "apps": {
-    "other": 420
+    "other": 240
    },
    "projects": {}
   },
-  "2026-11-24": {
-   "active": 843,
+  "2026-11-23": {
+   "active": 528,
    "hours": [
-    53,
-    61,
-    50,
-    60,
-    60,
-    43,
-    13,
-    27,
-    34,
-    34,
-    18,
-    34,
-    21,
-    38,
-    49,
-    41,
     0,
-    56,
-    13,
-    26,
-    6,
+    0,
+    0,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    24,
+    29,
     37,
-    53,
-    16
-   ],
-   "apps": {
-    "other": 691,
-    "browser": 151,
-    "audio": 1
-   },
-   "projects": {
-    "speak-rack2-plugin": {
-     "minutes": 17,
-     "activity": {
-      "code": 13,
-      "repo": 4
-     }
-    },
-    "un1tz3r0.github.io": {
-     "minutes": 38,
-     "activity": {
-      "repo": 38
-     }
-    },
-    "vcvmapper": {
-     "minutes": 10,
-     "activity": {
-      "repo": 5,
-      "review": 2,
-      "ci": 2,
-      "releases": 1
-     }
-    }
-   },
-   "sites": {
-    "code": 65
-   },
-   "web": [
-    0,
-    36,
-    10,
-    11,
-    38,
-    17,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    39,
+    49,
+    48,
+    49,
+    49,
+    49,
+    49,
+    49,
+    49,
+    42,
     0
    ],
-   "claude": {
-    "code": {
-     "conversations": 2,
-     "prompts": 2,
-     "minutes": 12,
-     "tokens": 154766
-    }
-   }
+   "apps": {
+    "other": 504,
+    "graphics": 22,
+    "browser": 2
+   },
+   "projects": {},
+   "web": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0
+   ]
+  },
+  "2026-11-24": {
+   "active": 26,
+   "hours": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    26,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "apps": {
+    "other": 14,
+    "browser": 12
+   },
+   "projects": {},
+   "web": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    12,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
   },
   "2026-11-25": {
    "active": 638,
@@ -959,94 +909,37 @@
    }
   },
   "2026-11-27": {
-   "active": 447,
+   "active": 10,
    "hours": [
-    50,
-    60,
-    29,
     0,
     0,
     0,
     0,
-    19,
-    47,
-    4,
     0,
     0,
     0,
     0,
-    2,
-    2,
-    0,
-    6,
-    33,
-    26,
-    36,
-    60,
-    22,
-    51
-   ],
-   "apps": {
-    "browser": 240,
-    "other": 207
-   },
-   "projects": {
-    "funnelcake": {
-     "minutes": 0,
-     "claude": {
-      "conversations": 1,
-      "prompts": 3,
-      "minutes": 48,
-      "tokens": 478162
-     }
-    },
-    "geo": {
-     "minutes": 0,
-     "claude": {
-      "conversations": 1,
-      "prompts": 1,
-      "minutes": 16,
-      "tokens": 153301
-     }
-    }
-   },
-   "sites": {
-    "code": 83
-   },
-   "web": [
-    50,
-    50,
-    29,
     0,
     0,
     0,
     0,
-    17,
-    46,
-    4,
     0,
     0,
     0,
     0,
-    2,
-    2,
     0,
-    6,
-    33,
-    1,
+    10,
+    0,
+    0,
     0,
     0,
     0,
     0
    ],
-   "claude": {
-    "code": {
-     "conversations": 4,
-     "prompts": 10,
-     "minutes": 77,
-     "tokens": 722274
-    }
-   }
+   "apps": {
+    "other": 10
+   },
+   "projects": {}
   },
   "2026-11-28": {
    "active": 855,
@@ -1156,100 +1049,92 @@
    }
   },
   "2026-11-29": {
-   "active": 756,
+   "active": 18,
    "hours": [
-    55,
-    1,
-    49,
-    35,
-    58,
-    60,
-    32,
-    44,
-    6,
+    0,
+    0,
+    0,
+    18,
     0,
     0,
     0,
     0,
-    6,
-    24,
-    45,
-    60,
-    56,
-    56,
-    7,
-    36,
-    60,
-    56,
-    10
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
    ],
    "apps": {
-    "other": 559,
-    "browser": 197
+    "other": 18
+   },
+   "projects": {}
+  },
+  "2026-11-30": {
+   "active": 42,
+   "hours": [
+    42,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "apps": {
+    "other": 38,
+    "browser": 4
    },
    "projects": {
-    "funnelcake": {
-     "minutes": 108,
-     "files": 159,
-     "ext": {
-      ".py": 41,
-      "other": 24,
-      ".json": 15,
-      ".dat": 6,
-      ".txt": 5,
-      ".in": 4
-     },
-     "claude": {
-      "conversations": 1,
-      "prompts": 15,
-      "minutes": 141,
-      "tokens": 1349124
-     }
-    },
-    "raspi-tools": {
-     "minutes": 20,
-     "files": 1,
-     "ext": {
-      ".qcow2": 1
-     }
-    },
     "un1tz3r0.github.io": {
-     "minutes": 17,
-     "files": 33,
+     "minutes": 2,
+     "files": 191,
      "ext": {
-      ".py": 9,
-      "other": 2,
-      ".json": 2,
-      ".md": 2,
-      ".98da54ac295b": 1,
-      ".56d5866cbbb8": 1
+      ".js": 122,
+      ".json": 28,
+      ".py": 28,
+      ".html": 3,
+      ".toml": 3,
+      ".md": 2
      },
      "claude": {
       "conversations": 1,
       "prompts": 4,
-      "minutes": 33,
-      "tokens": 598352
-     }
-    },
-    "vfbd3": {
-     "minutes": 3,
-     "activity": {
-      "repo": 3
+      "minutes": 10,
+      "tokens": 117367
      }
     }
    },
-   "sites": {
-    "code": 3,
-    "video": 3
-   },
    "web": [
-    32,
-    0,
-    0,
-    3,
-    10,
-    0,
-    3,
+    4,
     0,
     0,
     0,
@@ -1259,22 +1144,35 @@
     0,
     0,
     0,
-    17,
-    19,
-    56,
-    7,
-    36,
-    14,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
     0,
     0
    ],
    "claude": {
     "code": {
-     "conversations": 2,
-     "prompts": 19,
-     "minutes": 174,
-     "tokens": 1947476
-    }
+     "conversations": 1,
+     "prompts": 4,
+     "minutes": 10,
+     "tokens": 117367
+    },
+    "items": [
+     {
+      "source": "code",
+      "title": "Data directory conflicts",
+      "project": "un1tz3r0.github.io"
+     }
+    ]
    }
   }
  },
