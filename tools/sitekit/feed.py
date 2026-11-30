@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .common import now, read_json, write_json, write_rows
 
-KINDS = ('post', 'status', 'link', 'media', 'tweet', 'lj', 'commits')
+KINDS = ('post', 'status', 'link', 'media', 'video', 'tweet', 'lj', 'commits')
 
 
 def clean(entry: dict) -> dict:

@@ -11,8 +11,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from .common import expand, read_json
-from .gallery import save
+from .common import expand
+from .gallery import Gallery
 
 CACHE = 'Cache-Control: public, max-age=604800'
 
@@ -31,8 +31,7 @@ async def rclone(*args: str) -> None:
 async def push(site: Path, media: dict) -> None:
     """Make the bucket match [media].masters, then point the gallery's full-size links at [media].base."""
     await rclone('sync', str(expand(need(media, 'masters'))), need(media, 'remote'), '--header-upload', CACHE)
-    path = site / 'data' / 'gallery.json'
-    save(path, read_json(path, {'items': []})['items'], media.get('base', ''))
+    Gallery(site, media.get('base', '')).save('point at the bucket')
 
 
 async def backup(media: dict) -> None:
