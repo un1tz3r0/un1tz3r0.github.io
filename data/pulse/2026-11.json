@@ -1082,74 +1082,11 @@
    "projects": {}
   },
   "2026-11-30": {
-   "active": 665,
+   "active": 72,
    "hours": [
-    0,
-    42,
-    7,
-    59,
-    21,
-    0,
-    42,
-    59,
     45,
-    58,
-    32,
-    12,
-    10,
-    40,
-    53,
-    44,
-    18,
-    14,
     7,
-    9,
-    4,
-    36,
     11,
-    42
-   ],
-   "apps": {
-    "other": 574,
-    "browser": 91
-   },
-   "projects": {
-    "funnelcake": {
-     "minutes": 11,
-     "files": 41,
-     "ext": {
-      ".json": 15,
-      ".dat": 6,
-      "other": 4,
-      ".txt": 4,
-      ".prev": 1,
-      ".ninja": 1
-     },
-     "claude": {
-      "conversations": 1,
-      "prompts": 2,
-      "minutes": 1,
-      "tokens": 39924
-     }
-    },
-    "un1tz3r0.github.io": {
-     "minutes": 11,
-     "activity": {
-      "repo": 11
-     }
-    },
-    "vcvspools": {
-     "minutes": 69,
-     "activity": {
-      "releases": 67,
-      "repo": 2
-     }
-    }
-   },
-   "sites": {
-    "code": 80
-   },
-   "web": [
     0,
     0,
     0,
@@ -1157,14 +1094,47 @@
     0,
     0,
     0,
-    29,
-    45,
-    14,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
     0,
     0,
     0,
     3,
     0,
+    6,
+    0
+   ],
+   "apps": {
+    "other": 62,
+    "browser": 10
+   },
+   "projects": {
+    "un1tz3r0.github.io": {
+     "minutes": 12,
+     "files": 194,
+     "ext": {
+      ".js": 122,
+      ".json": 28,
+      ".py": 28,
+      ".md": 4,
+      ".html": 3,
+      ".toml": 3
+     },
+     "claude": {
+      "conversations": 1,
+      "prompts": 12,
+      "minutes": 20,
+      "tokens": 132961
+     }
+    }
+   },
+   "web": [
+    4,
     0,
     0,
     0,
@@ -1173,15 +1143,36 @@
     0,
     0,
     0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    6,
     0
    ],
    "claude": {
     "code": {
      "conversations": 1,
-     "prompts": 2,
-     "minutes": 1,
-     "tokens": 39924
-    }
+     "prompts": 12,
+     "minutes": 20,
+     "tokens": 132961
+    },
+    "items": [
+     {
+      "source": "code",
+      "title": "Data directory conflicts",
+      "project": "un1tz3r0.github.io"
+     }
+    ]
    }
   }
  },
