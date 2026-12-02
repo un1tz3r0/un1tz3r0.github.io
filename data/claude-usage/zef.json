@@ -1,0 +1,74 @@
+{
+ "generated": "2026-12-02T01:07:16Z",
+ "machine": "zef",
+ "publish": [
+  "sessions",
+  "tokens"
+ ],
+ "days": {
+  "2025-12-07": {
+   "sessions": 1,
+   "tokens": {
+    "in": 71,
+    "out": 9381,
+    "cache_read": 368713,
+    "cache_write": 35643
+   },
+   "models": {
+    "claude-sonnet-4-5-20250929": 9452
+   }
+  },
+  "2025-12-10": {
+   "sessions": 2,
+   "tokens": {
+    "in": 3226,
+    "out": 6,
+    "cache_read": 0,
+    "cache_write": 0
+   },
+   "models": {
+    "claude-sonnet-4-5-20250929": 1746,
+    "claude-haiku-4-5-20251001": 1486
+   }
+  },
+  "2025-12-11": {
+   "sessions": 1,
+   "tokens": {
+    "in": 1596,
+    "out": 298,
+    "cache_read": 0,
+    "cache_write": 0
+   },
+   "models": {
+    "claude-sonnet-4-5-20250929": 1063,
+    "claude-haiku-4-5-20251001": 831
+   }
+  },
+  "2025-12-13": {
+   "sessions": 2,
+   "tokens": {
+    "in": 3186,
+    "out": 472,
+    "cache_read": 0,
+    "cache_write": 0
+   },
+   "models": {
+    "claude-sonnet-4-5-20250929": 2031,
+    "claude-haiku-4-5-20251001": 1627
+   }
+  },
+  "2025-12-19": {
+   "sessions": 2,
+   "tokens": {
+    "in": 3262,
+    "out": 6,
+    "cache_read": 0,
+    "cache_write": 0
+   },
+   "models": {
+    "claude-sonnet-4-5-20250929": 1763,
+    "claude-haiku-4-5-20251001": 1505
+   }
+  }
+ }
+}
