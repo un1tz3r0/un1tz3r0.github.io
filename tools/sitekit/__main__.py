@@ -10,7 +10,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import claude, compose, demos, gitremote, history, importers, media_cli, mirror, pulse, update
+from . import claude, compose, demos, gitremote, history, importers, media_cli, mirror, pulse, update, vault
 from .listing import Problem
 from .common import expand, find_site, load_toml
 from .feed import Feed
@@ -101,6 +101,13 @@ def parser() -> argparse.ArgumentParser:
 
     de = sub.add_parser('demos', help='build demos that live in other repos (see data/demos.json)')
     de.add_argument('ids', nargs='*')
+
+    va = sub.add_parser('vault', help='seal a GitHub token into admin/vault.json for the in-browser editor, or check one opens')
+    va.add_argument('action', choices=['seal', 'check'])
+    va.add_argument('--repo', help='owner/name the token is for (default: <[github].user>/<user>.github.io)')
+    va.add_argument('--branch', default='master')
+    va.add_argument('--iterations', type=int, default=1_000_000, help='PBKDF2 rounds (default: 1,000,000)')
+    va.add_argument('--expires', help="the token's expiry date, YYYY-MM-DD; the page shows a countdown")
     return ap
 
 
@@ -193,6 +200,14 @@ async def dispatch(a: argparse.Namespace) -> None:
                 claude.report(site, a.days)
         case 'demos':
             await demos.build(site, a.ids)
+        case 'vault':
+            user = load_toml(site / 'site.toml').get('github', {}).get('user', 'un1tz3r0')
+            try:
+                written = vault.cli(site, a.action, a.repo or f'{user}/{user}.github.io', a.branch, a.iterations, a.expires)
+            except (RuntimeError, ValueError, OSError) as e:
+                sys.exit(f'sitekit: {e}')
+            if written and not a.no_commit and await gitremote.commit(site, [written], 'admin: seal vault.json'):
+                print('committed: admin: seal vault.json')
     if added is not None:
         print(f'{feed.upsert(added)} of {len(added)} entries new or changed')
         if len(added) == 1:

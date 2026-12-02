@@ -90,6 +90,33 @@ yet; `sitekit push` pushes now. `--no-commit` (before the command, as in `siteki
 changes uncommitted, for scripts that commit `data/` themselves. If the commit fails (no git identity, a hook), the
 command says so and the files stay written.
 
+## Editing from the browser: admin/
+
+`admin/` is an editor that runs on the live site: compose posts, statuses, links and media for the activity log,
+edit or upload any file in the repo, then commit it all to `master` in one commit through the GitHub API. Nothing
+runs on a server. The GitHub token is committed to the repo as `admin/vault.json`, encrypted with a passphrase
+(PBKDF2-SHA256, 1,000,000 rounds by default, into AES-256-GCM), and the page decrypts it in memory with Web Crypto.
+
+```sh
+pip install 'cryptography>=42'           # or: pip install -e 'tools[admin]'
+sitekit vault seal --expires 2027-03-01  # prompts for the token and a passphrase (empty generates one), writes and commits admin/vault.json
+sitekit vault check                      # proves the passphrase opens it
+```
+
+Or open `/admin/` before a vault exists and seal one in the page; it commits `vault.json` with the token you paste.
+
+- **The vault is public.** Anyone can copy it and guess passphrases offline, with no lockout, so the passphrase is
+  the whole defence. Both sealers refuse anything under about 72 bits; the generated ones are 125.
+- **Keep the token small.** A fine-grained token for this repo only, *Contents: read and write*, with an expiry. Put
+  the expiry in the vault (`--expires`) and the page counts down to it.
+- **The token stays in the tab.** It is never written to storage, and the page locks after 30 idle minutes (staged
+  changes survive a lock). The page's CSP lets it talk only to `api.github.com`, and Octokit is vendored
+  (`admin/octokit-core.mjs`) rather than loaded from a CDN, so no third-party script can see the token.
+- **Commits build on the branch as it is at commit time.** Feed entries are merged into the month file as it stands
+  then, so the hourly pulse and the daily refresh never collide with them. A file you edited by hand that changed on the
+  branch since you opened it stops the commit, rather than overwriting the newer version.
+- To rotate the token or the passphrase, use the page's Vault tab, or `sitekit vault seal` again.
+
 ## Importing old posts
 
 ```sh

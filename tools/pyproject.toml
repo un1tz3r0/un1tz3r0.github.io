@@ -13,6 +13,9 @@ pulse = [
     'browserprofile @ git+https://github.com/un1tz3r0/browserprofile ; python_version >= "3.13"',
 ]
 
+# `sitekit vault seal` encrypts the admin editor's token.
+admin = ["cryptography>=42"]
+
 [project.scripts]
 sitekit = "sitekit.__main__:main"
 sitekitctl = "sitekit.manage:main"

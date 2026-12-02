@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<title>un1tz3r0 · admin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='%234d4844'/%3E%3Cpath d='M10 9v8a6 6 0 0 0 12 0V9' fill='none' stroke='%23dfc29f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dosis:wght@200..800&display=swap">
+<script>
+{
+  const mq = matchMedia('(prefers-color-scheme: light)'), root = document.documentElement;
+  let pinned = null;
+  try { pinned = localStorage.getItem('theme'); } catch {}
+  const apply = () => { root.dataset.theme = pinned ?? (mq.matches ? 'light' : 'dark'); };
+  mq.addEventListener('change', apply);
+  apply();
+  window.toggleTheme = () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    pinned = next === (mq.matches ? 'light' : 'dark') ? null : next;
+    try { pinned ? localStorage.setItem('theme', pinned) : localStorage.removeItem('theme'); } catch {}
+    apply();
+  };
+}
+</script>
+<style>/*<![CDATA[*/
+/* The site's tokens (index.html #tokens), kept in step by hand. */
+:root {
+  color-scheme: dark;
+  --bg: hsl(20 5% 29%); --bg-sunk: hsl(20 6% 25%); --bg-raised: hsl(22 6% 33%);
+  --fg: hsl(32 30% 85%); --fg-strong: hsl(32 45% 93%); --fg-dim: hsl(30 14% 72%);
+  --brand: hsl(30 50% 75%); --line: hsl(30 15% 45%); --line-soft: hsl(26 8% 39%);
+  --fill: hsl(30 30% 66%); --on-fill: hsl(24 16% 11%);
+  --ok: hsl(120 45% 55%); --bad: hsl(15 66% 60%); --warn: hsl(48 75% 58%);
+  --shadow: 0 1px 2px hsl(20 25% 5% / .28), 0 8px 22px -8px hsl(20 25% 5% / .38);
+  --shadow-lift: 0 2px 5px hsl(20 25% 5% / .3), 0 18px 40px -12px hsl(20 25% 5% / .5);
+  --rule: .5ex;
+  --hatch: repeating-linear-gradient(45deg, var(--line) 0 .5ex, transparent .5ex 3ex);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --font: Dosis, ui-rounded, system-ui, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+}
+:root[data-theme=light] {
+  color-scheme: light;
+  --bg: hsl(36 24% 90%); --bg-sunk: hsl(34 18% 85.5%); --bg-raised: hsl(38 32% 95.5%);
+  --fg: hsl(22 14% 19%); --fg-strong: hsl(22 20% 10%); --fg-dim: hsl(24 9% 36%);
+  --brand: hsl(24 32% 31%); --line: hsl(30 13% 58%); --line-soft: hsl(32 15% 77%);
+  --fill: hsl(26 20% 33%); --on-fill: hsl(36 30% 96%);
+  --ok: hsl(125 38% 35%); --bad: hsl(14 62% 45%); --warn: hsl(40 80% 34%);
+  --shadow: 0 1px 2px hsl(25 25% 20% / .1), 0 8px 22px -10px hsl(25 25% 20% / .22);
+  --shadow-lift: 0 2px 5px hsl(25 25% 20% / .12), 0 18px 40px -14px hsl(25 25% 20% / .3);
+}
+/*]]>*/</style>
+<style id="ui">/*<![CDATA[*/
+/* Primitives shared by the page and every shadow root. */
+*, *::before, *::after { box-sizing: border-box; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: .4ex; }
+h2, h3 { margin: 0; color: var(--fg-strong); line-height: 1.2; display: flex; align-items: center; gap: 1ex; }
+h2 { font-size: 1.5rem; } h3 { font-size: 1.15rem; }
+p { margin: 0; }
+a { color: inherit; text-underline-offset: .2em; }
+.dim { color: var(--fg-dim); font-size: .93rem; }
+.err { color: var(--bad); font-weight: 550; } .err:empty { display: none; }
+.card { display: grid; gap: 2ex; align-content: start; padding: 2.6ex; background: var(--bg-raised); border-radius: 1.6ex; box-shadow: var(--shadow); min-inline-size: 0; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 1ex; }
+.spacer { flex: 1; }
+.cols { display: grid; gap: 1.6ex; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .7ex; padding: .55ex 1.4ex; color: var(--fg);
+  border: 2px solid var(--line); border-radius: 1ex; background: none; font: 600 .95rem/1.25 var(--font); cursor: pointer; white-space: nowrap; text-decoration: none;
+  transition: background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease);
+}
+.btn:hover:not([disabled]), .btn.fill { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
+.btn.fill:hover:not([disabled]) { filter: brightness(1.08); }
+.btn.ghost { border-color: transparent; }
+.btn.icon { padding: .45ex; }
+.btn[disabled] { opacity: .45; cursor: default; }
+.chip { padding: .2ex 1.4ex; border: 1.5px solid var(--line-soft); border-radius: 99px; background: none; color: var(--fg); font: 550 .92rem/1.5 var(--font); cursor: pointer; display: inline-flex; align-items: center; gap: .6ex; }
+.chip[aria-pressed=true] { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
+.fld { display: grid; gap: .5ex; min-inline-size: 0; }
+.fld > span { font-size: .85rem; font-weight: 600; letter-spacing: .03em; color: var(--fg-dim); }
+.fld small { color: var(--fg-dim); font-size: .82rem; }
+input, select, textarea {
+  inline-size: 100%; min-inline-size: 0; padding: .7ex 1.2ex; color: var(--fg); background: var(--bg-sunk);
+  border: 2px solid var(--line-soft); border-radius: 1ex; font: 400 1rem/1.4 var(--font);
+}
+input:focus, select:focus, textarea:focus { border-color: var(--line); outline: none; }
+input[type=checkbox] { inline-size: auto; accent-color: var(--fill); }
+input[type=file] { padding: .5ex; }
+.row > input { flex: 1; inline-size: auto; }
+textarea { resize: vertical; }
+.code { font: .87rem/1.5 var(--mono); tab-size: 2; white-space: pre; }
+.check { display: inline-flex; align-items: center; gap: .8ex; font-size: .95rem; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; }
+.list > li { display: flex; align-items: center; gap: 1ex; padding: .8ex .6ex; border-block-end: 1px solid var(--line-soft); min-inline-size: 0; }
+.list > li:last-child { border-block-end: 0; }
+.ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; }
+.badge { padding: 0 1ex; border-radius: 99px; font-size: .78rem; font-weight: 700; background: var(--fill); color: var(--on-fill); }
+.badge:empty { display: none; }
+meter { inline-size: 100%; block-size: .8ex; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/*]]>*/</style>
+<style>/*<![CDATA[*/
+html { background: var(--bg); }
+body { margin: 0; min-block-size: 100dvh; background: var(--bg); color: var(--fg); font: 400 1.0625rem/1.5 var(--font); display: grid; grid-template-rows: auto 1fr; }
+#bar { display: flex; align-items: center; gap: 1.4ex; padding: 1.2ex 2.4ex; border-block-end: var(--rule) solid var(--line); background: var(--hatch), var(--bg-sunk); }
+#bar .brand { font: 300 1.7rem/1 var(--font); color: var(--brand); text-decoration: none; }
+#bar .brand b { font-weight: 650; }
+#bar .who, #expiry:not(:empty) { padding: .3ex 1.2ex; border-radius: 1ex; background: var(--bg); font-size: .92rem; }
+#expiry.soon { color: var(--warn); font-weight: 650; }
+#work { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 3ex; padding: 3ex clamp(16px, 3vw, 4ex); align-items: start; align-content: start; }
+#tabs { display: grid; gap: 1ex; position: sticky; inset-block-start: 3ex; }
+#tabs a { display: flex; align-items: center; gap: 1ex; padding: 1ex 1.4ex; border: 2px solid var(--line-soft); border-radius: 1.2ex; text-decoration: none; font-weight: 600; transition: background .2s var(--ease); }
+#tabs a:hover { border-color: var(--line); }
+#tabs a[aria-current] { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
+#tabs a .badge { margin-inline-start: auto; background: var(--bg); color: var(--fg); }
+#work > section:not([data-active]) { display: none; }
+lock-screen { place-self: center; inline-size: min(34rem, calc(100vw - 32px)); margin-block: 6ex; }
+@media (max-width: 760px) {
+  #bar { padding: 1ex 16px; flex-wrap: wrap; }
+  #work { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
+  #tabs { position: static; grid-auto-flow: column; overflow-x: auto; }
+}
+/*]]>*/</style>
+</head>
+<body>
+<svg hidden aria-hidden="true">
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><path d="M11 11l8.5-8.5M16 6l2.5 2.5M14 8l2 2"/></symbol>
+  <symbol id="i-post" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></symbol>
+  <symbol id="i-status" viewBox="0 0 24 24"><path d="M4 5.5h16v11H9.5L5 20v-3.5H4z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8.5 8"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 6.5a1 1 0 0 1 1-1H10l2 2h7.5a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-commit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M2.5 12h6M15.5 12h6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4.5 15v4.5h15V15"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r=".8"/><circle cx="15" cy="15" r=".8"/><circle cx="15" cy="9" r=".8"/><circle cx="9" cy="15" r=".8"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4.2-1L19 8.2a2.1 2.1 0 0 0-3-3L5.2 16z"/><path d="M14 7.2l2.8 2.8"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+</svg>
+
+<header id="bar">
+  <a class="brand" href="../"><b>un1tz3r0</b> admin</a>
+  <span class="who" id="who" hidden></span>
+  <span id="expiry"></span>
+  <span class="spacer"></span>
+  <button class="btn icon" id="theme" aria-label="Toggle light and dark"><x-icon name="sun"></x-icon></button>
+  <button class="btn" id="lock" hidden><x-icon name="lock"></x-icon>Lock</button>
+</header>
+
+<lock-screen></lock-screen>
+
+<div id="work" hidden>
+  <nav id="tabs">
+    <a href="#compose"><x-icon name="pen"></x-icon>Compose</a>
+    <a href="#files"><x-icon name="folder"></x-icon>Files</a>
+    <a href="#changes"><x-icon name="commit"></x-icon>Changes<span class="badge" id="count"></span></a>
+    <a href="#vault"><x-icon name="key"></x-icon>Vault</a>
+  </nav>
+  <section data-tab="compose"><feed-composer></feed-composer></section>
+  <section data-tab="files"><file-browser></file-browser></section>
+  <section data-tab="changes"><change-list></change-list></section>
+  <section data-tab="vault"><div class="card">
+    <h2><x-icon name="key"></x-icon>Reseal the vault</h2>
+    <p class="dim">Change the passphrase, raise the iteration count or swap in a new token. The new vault.json is staged like any other change.</p>
+    <vault-form mode="reseal"></vault-form>
+  </div></section>
+</div>
+
+<template id="t-lock-screen">
+  <div class="card">
+    <form id="unlock">
+      <div class="card" style="box-shadow:none;padding:0;background:none">
+        <h2><x-icon name="lock"></x-icon>Unlock</h2>
+        <p class="dim" id="about"></p>
+        <input name="username" autocomplete="username" hidden>
+        <label class="fld"><span>Passphrase</span><input type="password" name="pass" autocomplete="current-password" required autofocus></label>
+        <p class="err" role="alert"></p>
+        <div class="row"><button class="btn fill" id="go"><x-icon name="key"></x-icon>Unlock</button><span class="spacer"></span><button type="button" class="btn ghost" id="to-setup">Seal a new token</button></div>
+      </div>
+    </form>
+    <div id="setup" class="card" style="box-shadow:none;padding:0;background:none" hidden>
+      <h2><x-icon name="key"></x-icon>Seal a token</h2>
+      <p class="dim">Make a fine-grained token for this repository only, with Contents read and write and an expiry, at
+        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub › Settings › Fine-grained tokens</a>.
+        The sealed vault.json is public: anyone can try passphrases against it offline, so let the generator pick one and keep it in your password manager.</p>
+      <vault-form mode="setup"></vault-form>
+      <div class="row"><button type="button" class="btn ghost" id="to-unlock" hidden>Back to unlock</button></div>
+    </div>
+  </div>
+</template>
+
+<template id="t-vault-form">
+  <form class="card" style="box-shadow:none;padding:0;background:none">
+    <label class="fld" id="token-fld"><span>GitHub token</span><input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+    <label class="check" id="keep-fld" hidden><input type="checkbox" name="keep" checked>Keep the current token</label>
+    <div class="cols">
+      <label class="fld"><span>Repository</span><input name="repo" required pattern="[\w.\-]+/[\w.\-]+" spellcheck="false"></label>
+      <label class="fld"><span>Branch</span><input name="branch" required spellcheck="false"></label>
+    </div>
+    <label class="fld"><span>Passphrase</span>
+      <div class="row"><input type="password" name="pass" autocomplete="new-password" required spellcheck="false">
+        <button type="button" class="btn icon" id="gen" title="Generate a passphrase"><x-icon name="dice"></x-icon></button>
+        <button type="button" class="btn icon" id="show" title="Show"><x-icon name="eye"></x-icon></button></div>
+      <meter min="0" max="128" low="72" high="100" optimum="128" value="0"></meter><small id="bits"></small>
+    </label>
+    <label class="fld"><span>Passphrase again</span><input type="password" name="pass2" autocomplete="new-password" required spellcheck="false"></label>
+    <div class="cols">
+      <label class="fld"><span>PBKDF2 iterations</span><input type="number" name="iter" min="600000" step="100000" value="1000000" required></label>
+      <label class="fld"><span>Token expires (a reminder only)</span><input type="date" name="expires"></label>
+    </div>
+    <p class="err" role="alert"></p>
+    <div class="row"><button class="btn fill" id="seal"><x-icon name="lock"></x-icon>Seal</button><span class="dim" id="took"></span></div>
+  </form>
+  <div id="out" class="card" style="box-shadow:none;padding:0;background:none" hidden>
+    <textarea readonly rows="9" class="code"></textarea>
+    <div class="row">
+      <button type="button" class="btn" id="download"><x-icon name="file"></x-icon>Download</button>
+      <button type="button" class="btn" id="copy">Copy</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn fill" id="commit"></button>
+    </div>
+    <p class="dim" id="note"></p>
+  </div>
+</template>
+
+<template id="t-feed-composer">
+  <div class="split">
+    <form class="card" id="form">
+      <div class="row">
+        <div class="row" id="kinds">
+          <button type="button" class="chip" value="post"><x-icon name="post"></x-icon>Post</button>
+          <button type="button" class="chip" value="status"><x-icon name="status"></x-icon>Status</button>
+          <button type="button" class="chip" value="link"><x-icon name="link"></x-icon>Link</button>
+          <button type="button" class="chip" value="media"><x-icon name="image"></x-icon>Media</button>
+        </div>
+        <span class="spacer"></span><span class="dim" id="editing"></span>
+      </div>
+      <label class="fld" data-for="link"><span>URL</span><input name="url" type="url" spellcheck="false"></label>
+      <label class="fld" data-for="post link media"><span>Title</span><input name="title"></label>
+      <label class="fld"><span>Text (Markdown)</span><textarea name="text" rows="9"></textarea></label>
+      <div class="cols" data-for="link">
+        <label class="fld"><span>Preview summary</span><input name="summary"></label>
+        <label class="fld"><span>Preview image URL</span><input name="image" type="url" spellcheck="false"></label>
+      </div>
+      <label class="fld"><span>Attach images, video or audio</span><input type="file" name="files" multiple accept="image/*,video/*,audio/*"></label>
+      <ul class="thumbs" id="thumbs"></ul>
+      <div class="cols">
+        <label class="fld"><span>Project</span><select name="project"><option value="">None</option></select></label>
+        <label class="fld"><span>Tags</span><input name="tags" placeholder="comma, separated"></label>
+        <label class="fld"><span>Time</span><input type="datetime-local" name="time" step="1"></label>
+      </div>
+      <p class="err" role="alert"></p>
+      <div class="row"><button class="btn fill"><x-icon name="plus"></x-icon><span id="go">Stage</span></button><button type="button" class="btn ghost" id="clear">Clear</button></div>
+    </form>
+    <div class="card">
+      <h3>Recent entries from the site</h3>
+      <ul class="list" id="recent"></ul>
+    </div>
+  </div>
+</template>
+
+<template id="t-file-browser">
+  <div class="split">
+    <div class="card side">
+      <div class="row"><input type="search" id="filter" placeholder="Filter paths" spellcheck="false">
+        <button class="btn icon" id="refresh" title="Reload from GitHub"><x-icon name="refresh"></x-icon></button></div>
+      <div class="row">
+        <button class="btn" id="new" popovertarget="newform"><x-icon name="plus"></x-icon>New</button>
+        <label class="btn"><x-icon name="upload"></x-icon>Upload<input type="file" id="upload" multiple hidden></label>
+        <span class="dim ellip" id="dir"></span>
+      </div>
+      <div id="tree"></div>
+      <form id="newform" class="card pop" popover>
+        <label class="fld"><span>New file path</span><input name="path" required spellcheck="false"></label>
+        <div class="row"><button class="btn fill"><x-icon name="plus"></x-icon>Create</button></div>
+      </form>
+    </div>
+    <div class="card" id="pane">
+      <p class="dim" id="hint">Pick a file. Edits are staged as you type, and committed together from Changes.</p>
+      <div id="editor" hidden>
+        <div class="row"><b class="ellip" id="path"></b><span class="dim" id="meta"></span><span class="spacer"></span>
+          <button class="btn" id="format" hidden>Format JSON</button>
+          <button class="btn" id="revert"><x-icon name="undo"></x-icon>Revert</button>
+          <label class="btn"><x-icon name="upload"></x-icon>Replace<input type="file" id="replace" hidden></label>
+          <button class="btn" id="delete"><x-icon name="trash"></x-icon>Delete</button></div>
+        <p class="err" id="problem"></p>
+        <textarea class="code" id="text" rows="28" spellcheck="false"></textarea>
+        <div id="binary" hidden></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="t-change-list">
+  <div class="card">
+    <h2><x-icon name="commit"></x-icon>Changes</h2>
+    <ul class="list" id="ops"></ul>
+    <p class="dim" id="none">Nothing staged.</p>
+    <label class="fld"><span>Commit message</span><textarea id="message" rows="3"></textarea></label>
+    <p class="err" role="alert"></p>
+    <div class="row"><button class="btn fill" id="commit"><x-icon name="check"></x-icon>Commit and push</button><span class="dim" id="log"></span></div>
+  </div>
+</template>
+
+<script type="module">
+//<![CDATA[
+import { Octokit } from './octokit-core.mjs';
+
+/* ---------- helpers ---------- */
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const sheet = css => { const s = new CSSStyleSheet(); s.replaceSync(css); return s; };
+const UI = sheet($('#ui').textContent);
+const te = new TextEncoder(), td = new TextDecoder();
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props ?? {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k[0] === '.') el[k.slice(1)] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat(Infinity).filter(k => k != null && k !== false));
+  return el;
+}
+const icon = name => h('x-icon', { name });
+
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0));
+const random = n => crypto.getRandomValues(new Uint8Array(n));
+const asText = u8 => { if (u8.includes(0)) return null; try { return new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch { return null; } };
+const isoNow = (d = new Date()) => d.toISOString().replace(/\.\d+Z$/, 'Z');
+const localInput = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19);
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const size = n => n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(1)} KB` : `${(n / (1 << 20)).toFixed(1)} MB`;
+// sitekit.common.slug and digest, so ids made here match the ones the CLI makes.
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'untitled';
+const digest = async (...parts) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', te.encode(parts.join('\x1f'))))]
+  .map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+
+/* ---------- the vault: PBKDF2-SHA256 → AES-256-GCM, the same scheme as `sitekit vault` ---------- */
+
+const Vault = {
+  aad: repo => te.encode(`un1tz3r0-admin-vault:1:${repo}`),
+  async key(pass, salt, iterations, use) {
+    const base = await crypto.subtle.importKey('raw', te.encode(pass.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, { name: 'AES-GCM', length: 256 }, false, [use]);
+  },
+  async seal(token, pass, { repo, branch, iterations, expires }) {
+    const salt = random(16), iv = random(12), key = await this.key(pass, salt, iterations, 'encrypt');
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: this.aad(repo) }, key, te.encode(token));
+    return { version: 1, repo, branch, kdf: 'PBKDF2-SHA256', iterations, salt: b64(salt), iv: b64(iv),
+      ciphertext: b64(new Uint8Array(ct)), sealed: isoNow(), ...(expires && { expires }) };
+  },
+  async open(v, pass) {
+    if (v.version !== 1 || v.kdf !== 'PBKDF2-SHA256') throw new Error('vault.json is in a format this page does not know');
+    const key = await this.key(pass, unb64(v.salt), v.iterations, 'decrypt');
+    try { return td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv), additionalData: this.aad(v.repo) }, key, unb64(v.ciphertext))); }
+    catch { throw new Error('Wrong passphrase.'); }
+  },
+  async load() {
+    const r = await fetch('vault.json', { cache: 'no-store' }).catch(() => null);
+    return r?.ok ? r.json() : null;
+  },
+  text: v => JSON.stringify(v, null, 1) + '\n',
+  // A rough upper bound: length × log2(alphabet). Dictionary words score far less than this in practice.
+  bits(p) {
+    const pool = [[/[a-z]/, 26], [/[A-Z]/, 26], [/\d/, 10], [/[^a-zA-Z\d]/, 33]].reduce((n, [re, k]) => n + (re.test(p) ? k : 0), 0);
+    return Math.floor(p.length * Math.log2(pool || 1));
+  },
+  // 25 symbols of a 32-letter alphabet without look-alikes: 125 bits.
+  generate: () => [...random(25)].map(b => 'abcdefghijkmnpqrstuvwxyz23456789'[b & 31]).join('').match(/.{5}/g).join('-'),
+  MIN_BITS: 72,
+};
+
+/* ---------- the repository, through the git data API ---------- */
+
+class Conflict extends Error {}
+
+class Repo {
+  #blobs = new Map();
+  constructor(token, full, branch) {
+    this.gh = new Octokit({ auth: token });
+    this.full = full; this.branch = branch;
+    [this.owner, this.name] = full.split('/');
+  }
+  req(route, params = {}) { return this.gh.request(route, { owner: this.owner, repo: this.name, ...params }).then(r => r.data); }
+  async check() {
+    const r = await this.req('GET /repos/{owner}/{repo}');
+    if (!r.permissions?.push) throw new Error(`This token can read ${this.full} but not push to it.`);
+    return r;
+  }
+  async snapshot() {
+    const ref = await this.req('GET /repos/{owner}/{repo}/git/ref/{ref}', { ref: `heads/${this.branch}` });
+    const commit = await this.req('GET /repos/{owner}/{repo}/git/commits/{commit_sha}', { commit_sha: ref.object.sha });
+    const tree = await this.req('GET /repos/{owner}/{repo}/git/trees/{tree_sha}', { tree_sha: commit.tree.sha, recursive: '1' });
+    return new Snapshot(this, commit, tree);
+  }
+  blob(sha) {
+    if (!this.#blobs.has(sha)) this.#blobs.set(sha, this.req('GET /repos/{owner}/{repo}/git/blobs/{file_sha}', { file_sha: sha }).then(b => unb64(b.content)));
+    return this.#blobs.get(sha);
+  }
+  // Applies every op to the branch head in one commit. Ops read files as they stand at the head, after earlier ops,
+  // so a commit that lands while you edit (the hourly pulse, the daily refresh) is built on, not overwritten.
+  async commit(ops, message, log = () => {}) {
+    for (let attempt = 1; ; attempt++) {
+      log(attempt === 1 ? `reading ${this.branch}` : `${this.branch} moved; building on the new head`);
+      const snap = await this.snapshot(), out = new Map();
+      const ctx = {
+        snap,
+        read: async p => out.has(p) ? (out.get(p) === null || typeof out.get(p) === 'string' ? out.get(p) : asText(out.get(p))) : snap.text(p),
+        write: (p, content) => content === null && !snap.files.has(p) ? out.delete(p) : out.set(p, content),
+      };
+      for (const op of ops) await op.apply(ctx);
+      log(`writing ${plural(out.size, 'file')}`);
+      const tree = await Promise.all([...out].map(async ([path, c]) => {
+        const mode = snap.files.get(path)?.mode ?? '100644';
+        if (c === null) return { path, mode, type: 'blob', sha: null };
+        if (typeof c === 'string') return { path, mode, type: 'blob', content: c };
+        return { path, mode, type: 'blob', sha: (await this.req('POST /repos/{owner}/{repo}/git/blobs', { content: b64(c), encoding: 'base64' })).sha };
+      }));
+      const t = await this.req('POST /repos/{owner}/{repo}/git/trees', { base_tree: snap.commit.tree.sha, tree });
+      const c = await this.req('POST /repos/{owner}/{repo}/git/commits', { message, tree: t.sha, parents: [snap.commit.sha] });
+      try {
+        await this.req('PATCH /repos/{owner}/{repo}/git/refs/{ref}', { ref: `heads/${this.branch}`, sha: c.sha });
+        return c;
+      } catch (e) {
+        if (e.status !== 422 || attempt >= 4) throw e;
+      }
+    }
+  }
+}
+
+class Snapshot {
+  constructor(repo, commit, tree) {
+    this.repo = repo; this.commit = commit; this.truncated = tree.truncated;
+    this.files = new Map(tree.tree.filter(e => e.type === 'blob').map(e => [e.path, e]));
+  }
+  sha(path) { return this.files.get(path)?.sha ?? null; }
+  async bytes(path) { const e = this.files.get(path); return e ? this.repo.blob(e.sha) : null; }
+  async text(path) { const b = await this.bytes(path); return b && asText(b); }
+  async json(path, fallback) { try { return JSON.parse(await this.text(path)) ?? fallback; } catch { return fallback; } }
+}
+
+/* ---------- the activity feed: sitekit.feed, in the browser ---------- */
+
+const Feed = {
+  INDEX: 'data/feed/index.json',
+  path: month => `data/feed/${month}.json`,
+  clean: e => Object.fromEntries(Object.entries(e).filter(([, v]) =>
+    !(v == null || v === '' || (Array.isArray(v) && !v.length) || (v?.constructor === Object && !Object.keys(v).length)))),
+  // sitekit.common.write_rows: one compact entry per line, so a git diff is one line per change.
+  rows: (month, entries) => `{"month": ${JSON.stringify(month)}, "entries": ${entries.length ? `[\n${entries.map(e => JSON.stringify(e)).join(',\n')}\n]` : '[]'}}\n`,
+  async entries(read, month) { const t = await read(this.path(month)); return t ? JSON.parse(t).entries : []; },
+  async change({ read, write }, month, fn) {
+    const entries = fn(await this.entries(read, month)).sort((a, b) => a.time < b.time ? 1 : a.time > b.time ? -1 : 0);
+    write(this.path(month), entries.length ? this.rows(month, entries) : null);
+    const index = JSON.parse(await read(this.INDEX) ?? '{"months": []}'), kinds = {};
+    for (const e of entries) kinds[e.kind] = (kinds[e.kind] ?? 0) + 1;
+    const months = index.months.filter(m => m.month !== month).concat(entries.length ? [{ month, count: entries.length, kinds }] : [])
+      .sort((a, b) => b.month.localeCompare(a.month));
+    write(this.INDEX, JSON.stringify({ updated: isoNow(), months }, null, 1) + '\n');
+  },
+};
+
+/* ---------- staged changes ---------- */
+
+const guard = (snap, path, base) => {
+  if (snap.sha(path) !== base) throw new Conflict(`${path} changed on the branch after you opened it. Discard your change, reload and redo it.`);
+};
+const jsonProblem = (path, text) => {
+  if (!path.endsWith('.json') || text == null) return null;
+  try { JSON.parse(text); return null; } catch (e) { return `${path}: ${e.message}`; }
+};
+
+const Ops = {
+  put: (path, base, content) => ({
+    key: `file:${path}`, path, base, content, icon: base ? 'pen' : 'plus',
+    label: `${base ? 'Edit' : 'Add'} ${path}`, detail: typeof content === 'string' ? `${plural(content.split('\n').length, 'line')}` : size(content.length),
+    problem: () => typeof content === 'string' ? jsonProblem(path, content) : null,
+    async apply({ snap, write }) { guard(snap, path, base); write(path, content); },
+  }),
+  remove: (path, base) => ({
+    key: `file:${path}`, path, base, content: null, icon: 'trash', label: `Delete ${path}`, problem: () => null,
+    async apply({ snap, write }) { guard(snap, path, base); write(path, null); },
+  }),
+  entry: (entry, { was = null, files = [] } = {}) => ({
+    key: `feed:${entry.id}`, entry, was, files, icon: was ? 'pen' : 'plus',
+    label: `${was ? 'Edit' : 'Add'} ${entry.kind}: ${entry.title || entry.text?.slice(0, 60) || entry.id}`,
+    detail: files.length ? plural(files.length, 'attachment') : '', problem: () => null,
+    async apply(ctx) {
+      for (const f of files) ctx.write(f.path, f.bytes);
+      const month = entry.time.slice(0, 7), old = was?.time.slice(0, 7);
+      if (old && old !== month) await Feed.change(ctx, old, es => es.filter(e => e.id !== was.id));
+      await Feed.change(ctx, month, es => [...es.filter(e => e.id !== entry.id), entry]);
+    },
+  }),
+  unpost: entry => ({
+    key: `feed:${entry.id}`, entry, icon: 'trash', label: `Remove ${entry.kind}: ${entry.title || entry.text?.slice(0, 60) || entry.id}`, problem: () => null,
+    apply: ctx => Feed.change(ctx, entry.time.slice(0, 7), es => es.filter(e => e.id !== entry.id)),
+  }),
+};
+
+/* ---------- session ---------- */
+
+const App = new class extends EventTarget {
+  #token = null;
+  vault = null; repo = null; snap = null;
+  ops = new Map();
+  on(type, fn) { this.addEventListener(type, fn); }
+  emit(type) { this.dispatchEvent(new Event(type)); }
+  get token() { return this.#token; }
+  async start(token, vault) {
+    const repo = new Repo(token, vault.repo, vault.branch);
+    await repo.check();
+    this.#token = token; this.vault = vault; this.repo = repo;
+    await this.refresh();
+    this.emit('unlock');
+  }
+  async refresh() { this.snap = await this.repo.snapshot(); this.emit('snap'); }
+  // Staged changes survive a lock; they wait for the next unlock.
+  lock() { this.#token = this.repo = this.snap = null; this.emit('lock'); }
+  stage(op) { this.ops.set(op.key, op); this.emit('stage'); }
+  unstage(key) { if (this.ops.delete(key)) this.emit('stage'); }
+  async commit(message, log) {
+    const c = await this.repo.commit([...this.ops.values()], message, log);
+    this.ops.clear(); this.emit('stage');
+    await this.refresh();
+    return c;
+  }
+}();
+
+/* ---------- components ---------- */
+
+class Base extends HTMLElement {
+  static css = '';
+  static template = null;
+  static #sheets = new WeakMap();
+  constructor() {
+    super();
+    const C = this.constructor, root = this.attachShadow({ mode: 'open' });
+    if (!Base.#sheets.has(C)) Base.#sheets.set(C, sheet(C.css));
+    root.adoptedStyleSheets = [UI, Base.#sheets.get(C)];
+    if (C.template) root.append(document.getElementById(C.template).content.cloneNode(true));
+  }
+  $(sel) { return this.shadowRoot.querySelector(sel); }
+  $$(sel) { return [...this.shadowRoot.querySelectorAll(sel)]; }
+  emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true })); }
+  // Runs an async action with its button disabled and its error shown in .err.
+  async busy(btn, fn) {
+    const err = this.$('.err');
+    btn.disabled = true; if (err) err.textContent = '';
+    try { return await fn(); }
+    catch (e) { if (err) err.textContent = e.message ?? String(e); else throw e; }
+    finally { btn.disabled = false; }
+  }
+}
+
+// <x-icon name="lock">: instances a sprite <symbol>, copied into the shadow tree so <use> resolves there.
+class XIcon extends Base {
+  static css = `:host { display: inline-block; inline-size: 1.25em; block-size: 1.25em; flex: none; vertical-align: -.25em; }
+    svg { display: block; inline-size: 100%; block-size: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }`;
+  static observedAttributes = ['name'];
+  attributeChangedCallback() {
+    const id = `i-${this.getAttribute('name')}`, sym = document.getElementById(id);
+    this.shadowRoot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs></defs><use/></svg>';
+    this.$('use').setAttribute('href', `#${id}`);
+    if (sym) this.$('defs').append(sym.cloneNode(true));
+  }
+}
+
+class LockScreen extends Base {
+  static template = 't-lock-screen';
+  static css = `:host { display: block; } .card > form, .card > #setup { display: contents; }`;
+  async connectedCallback() {
+    this.$('#to-setup').onclick = () => this.show('setup');
+    this.$('#to-unlock').onclick = () => this.show('unlock');
+    const form = this.$('#unlock');
+    form.onsubmit = ev => {
+      ev.preventDefault();
+      this.busy(this.$('#go'), async () => {
+        const token = await Vault.open(this.vault, form.pass.value);
+        form.pass.value = '';
+        await App.start(token, this.vault);
+      });
+    };
+    // A vault sealed and committed from the setup form is the one to unlock next time.
+    App.on('unlock', () => this.use(App.vault));
+    this.use(await Vault.load());
+  }
+  use(v) {
+    this.vault = v;
+    this.$('#to-unlock').hidden = !v;
+    if (!v) return this.show('setup');
+    this.$('#unlock').username.value = v.repo;
+    this.$('#about').textContent = `${v.repo} on ${v.branch}, sealed ${v.sealed?.slice(0, 10) ?? '?'} with ${v.iterations.toLocaleString()} PBKDF2 rounds.`;
+    this.show('unlock');
+  }
+  show(which) {
+    this.$('#unlock').hidden = which !== 'unlock';
+    this.$('#setup').hidden = which !== 'setup';
+    if (which === 'unlock') this.focus();
+  }
+  focus() { this.$('.err').textContent = ''; this.$('#unlock').pass.focus(); }
+}
+
+class VaultForm extends Base {
+  static template = 't-vault-form';
+  static css = `:host { display: grid; gap: 2ex; }`;
+  connectedCallback() {
+    const f = this.$('form'), reseal = this.getAttribute('mode') === 'reseal';
+    const host = location.hostname.endsWith('.github.io') ? location.hostname : 'un1tz3r0.github.io';
+    f.repo.value = `${host.split('.')[0]}/${host}`; f.branch.value = 'master';
+    this.$('#keep-fld').hidden = !reseal;
+    const keep = () => { this.$('#token-fld').hidden = reseal && f.keep.checked; f.token.required = !this.$('#token-fld').hidden; };
+    f.keep.onchange = keep; keep();
+    if (reseal) App.on('unlock', () => { f.repo.value = App.vault.repo; f.branch.value = App.vault.branch; f.iter.value = Math.max(1e6, App.vault.iterations); f.expires.value = App.vault.expires ?? ''; });
+    const meter = () => {
+      const bits = Vault.bits(f.pass.value);
+      this.$('meter').value = bits;
+      this.$('#bits').textContent = f.pass.value ? `about ${bits} bits at most${bits < Vault.MIN_BITS ? `; at least ${Vault.MIN_BITS} are needed` : ''}` : '';
+    };
+    f.pass.oninput = meter;
+    this.$('#gen').onclick = () => { f.pass.value = f.pass2.value = Vault.generate(); f.pass.type = f.pass2.type = 'text'; meter(); };
+    this.$('#show').onclick = () => { f.pass.type = f.pass2.type = f.pass.type === 'password' ? 'text' : 'password'; };
+    f.onsubmit = ev => {
+      ev.preventDefault();
+      this.busy(this.$('#seal'), async () => {
+        if (f.pass.value !== f.pass2.value) throw new Error('The passphrases differ.');
+        if (Vault.bits(f.pass.value) < Vault.MIN_BITS) throw new Error(`That passphrase is too guessable for a file anyone can download. Use ${Vault.MIN_BITS}+ bits, or generate one.`);
+        const token = reseal && f.keep.checked ? App.token : f.token.value.trim();
+        const t0 = performance.now();
+        this.vault = await Vault.seal(token, f.pass.value, { repo: f.repo.value.trim(), branch: f.branch.value.trim(), iterations: +f.iter.value, expires: f.expires.value || null });
+        this.$('#took').textContent = `Each guess took ${((performance.now() - t0) / 1000).toFixed(2)} s here.`;
+        this.token = token;
+        this.$('textarea').value = Vault.text(this.vault);
+        this.$('#out').hidden = false;
+      });
+    };
+    const commit = this.$('#commit');
+    commit.innerHTML = '';
+    commit.append(icon(reseal ? 'plus' : 'check'), reseal ? 'Stage as a change' : 'Commit vault.json and unlock');
+    this.$('#note').textContent = reseal ? 'Commit it from Changes; the old passphrase stops working once the site redeploys.'
+      : 'Or download it and commit it as admin/vault.json yourself (or run `sitekit vault seal`).';
+    commit.onclick = () => this.busy(commit, async () => {
+      if (reseal) return App.stage(Ops.put('admin/vault.json', App.snap.sha('admin/vault.json'), Vault.text(this.vault)));
+      const repo = new Repo(this.token, this.vault.repo, this.vault.branch);
+      await repo.check();
+      const snap = await repo.snapshot();
+      await repo.commit([Ops.put('admin/vault.json', snap.sha('admin/vault.json'), Vault.text(this.vault))], 'admin: seal vault.json');
+      await App.start(this.token, this.vault);
+    });
+    this.$('#download').onclick = () => {
+      const a = h('a', { href: URL.createObjectURL(new Blob([Vault.text(this.vault)], { type: 'application/json' })), download: 'vault.json' });
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
+    };
+    this.$('#copy').onclick = () => navigator.clipboard.writeText(Vault.text(this.vault));
+  }
+}
+
+class FeedComposer extends Base {
+  static template = 't-feed-composer';
+  static css = `:host { display: block; }
+    .split { display: grid; gap: 3ex; grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr); align-items: start; }
+    @media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } }
+    .thumbs { display: flex; flex-wrap: wrap; gap: 1ex; margin: 0; padding: 0; list-style: none; }
+    .thumbs:empty { display: none; }
+    .thumbs li { display: grid; gap: .4ex; inline-size: 7rem; font-size: .8rem; }
+    .thumbs img, .thumbs .ph { inline-size: 7rem; block-size: 5rem; object-fit: cover; border-radius: 1ex; background: var(--hatch), var(--bg-sunk); box-shadow: var(--shadow); }
+    #recent li > :first-child { color: var(--fg-dim); }
+    #recent .what { flex: 1; display: grid; }
+    #recent time { font-size: .8rem; color: var(--fg-dim); }
+    #recent li.staged { opacity: .55; }`;
+  kind = 'post'; editing = null;
+  connectedCallback() {
+    const f = this.$('#form');
+    for (const b of this.$$('#kinds .chip')) b.onclick = () => this.setKind(b.value);
+    f.files.onchange = () => this.thumbs();
+    this.$('#clear').onclick = () => this.reset();
+    f.onsubmit = ev => { ev.preventDefault(); this.busy(f.querySelector('button.fill'), () => this.stage()); };
+    App.on('snap', () => this.load());
+    App.on('stage', () => this.recent());
+    this.reset();
+  }
+  setKind(kind) {
+    this.kind = kind;
+    for (const b of this.$$('#kinds .chip')) b.setAttribute('aria-pressed', b.value === kind);
+    for (const el of this.$$('[data-for]')) el.hidden = !el.dataset.for.split(' ').includes(kind);
+  }
+  reset(entry = null) {
+    const f = this.$('#form');
+    f.reset();
+    this.editing = entry;
+    this.setKind(entry?.kind ?? 'post');
+    if (entry) {
+      for (const k of ['title', 'text', 'url']) f[k].value = entry[k] ?? '';
+      f.summary.value = entry.meta?.summary ?? ''; f.image.value = entry.meta?.image ?? '';
+      f.tags.value = (entry.tags ?? []).join(', '); f.project.value = entry.project ?? '';
+    }
+    f.time.value = localInput(entry ? new Date(entry.time) : new Date());
+    this.$('#editing').textContent = entry ? `Editing ${entry.id}` : '';
+    this.$('#go').textContent = entry ? 'Stage edit' : 'Stage';
+    this.thumbs();
+  }
+  thumbs() {
+    const files = [...this.$('#form').files.files], kept = this.editing?.media ?? [];
+    this.$('#thumbs').replaceChildren(
+      ...kept.map(m => h('li', {}, h('div', { class: 'ph' }), h('span', { class: 'ellip' }, m.src))),
+      ...files.map(file => h('li', {}, file.type.startsWith('image/') ? h('img', { src: URL.createObjectURL(file), alt: '' }) : h('div', { class: 'ph' }),
+        h('span', { class: 'ellip' }, `${file.name} · ${size(file.size)}`))));
+  }
+  async load() {
+    const sel = this.$('select[name=project]'), projects = (await App.snap.json('data/projects.json', { projects: [] })).projects;
+    sel.replaceChildren(h('option', { value: '' }, 'None'), ...projects.map(p => h('option', { value: p.id }, p.title)));
+    if (this.editing) sel.value = this.editing.project ?? '';
+    const months = (await App.snap.json(Feed.INDEX, { months: [] })).months.slice(0, 3).map(m => m.month);
+    const shards = await Promise.all(months.map(m => App.snap.json(Feed.path(m), { entries: [] })));
+    this.entries = shards.flatMap(s => s.entries).filter(e => e.source === 'site').slice(0, 25);
+    this.recent();
+  }
+  recent() {
+    const KIND_ICON = { post: 'post', status: 'status', link: 'link', media: 'image' };
+    this.$('#recent').replaceChildren(...(this.entries ?? []).map(e => h('li', { class: App.ops.has(`feed:${e.id}`) ? 'staged' : null },
+      icon(KIND_ICON[e.kind] ?? 'status'),
+      h('span', { class: 'what' }, h('span', { class: 'ellip' }, e.title || e.text || e.url || e.id), h('time', {}, new Date(e.time).toLocaleString())),
+      h('button', { class: 'btn icon', title: 'Edit', onclick: () => this.reset(e) }, icon('pen')),
+      h('button', { class: 'btn icon', title: 'Remove', onclick: () => App.stage(Ops.unpost(e)) }, icon('trash')))));
+    if (!this.entries?.length) this.$('#recent').append(h('li', { class: 'dim' }, 'None yet.'));
+  }
+  async stage() {
+    const f = this.$('#form'), kind = this.kind, was = this.editing;
+    const time = isoNow(f.time.value ? new Date(f.time.value) : new Date());
+    const text = f.text.value.trim(), title = f.title.value.trim(), url = f.url.value.trim();
+    const files = await Promise.all([...f.files.files].map(async file => {
+      const dot = file.name.lastIndexOf('.'), ext = dot > 0 ? file.name.slice(dot).toLowerCase() : '';
+      const type = file.type.split('/')[0];
+      return { path: `media/${time.slice(0, 4)}/${time.slice(5, 7)}/${slug(dot > 0 ? file.name.slice(0, dot) : file.name)}${ext}`,
+        bytes: new Uint8Array(await file.arrayBuffer()), type: ['image', 'video', 'audio'].includes(type) ? type : 'image' };
+    }));
+    const media = [...(was?.media ?? []), ...files.map(x => ({ type: x.type, src: x.path, alt: title || text.slice(0, 120) }))];
+    if (kind === 'post' && !title) throw new Error('A post needs a title.');
+    if (kind === 'link' && !url) throw new Error('A link needs a URL.');
+    if (kind === 'media' && !media.length) throw new Error('Attach at least one file.');
+    if (kind === 'status' && !text && !media.length) throw new Error('Say something.');
+    const id = was?.id ?? (
+      kind === 'post' ? `post:${f.time.value.slice(0, 10) || localInput(new Date()).slice(0, 10)}-${slug(title)}`
+      : kind === 'link' ? `link:${await digest(url)}`
+      : kind === 'media' ? `media:${await digest(media[0].src)}`
+      : `status:${await digest(time, text)}`);
+    const entry = Feed.clean({ id, time, kind, source: 'site', url: kind === 'link' ? url : was?.url, title, text,
+      media, tags: f.tags.value.split(',').map(s => s.trim()).filter(Boolean), project: f.project.value,
+      meta: Feed.clean({ ...was?.meta, summary: kind === 'link' ? f.summary.value.trim() : was?.meta?.summary, image: kind === 'link' ? f.image.value.trim() : was?.meta?.image }) });
+    App.stage(Ops.entry(entry, { was, files }));
+    this.reset();
+  }
+}
+
+class FileBrowser extends Base {
+  static template = 't-file-browser';
+  static css = `:host { display: block; }
+    .split { display: grid; gap: 3ex; grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr); align-items: start; }
+    @media (max-width: 1000px) { .split { grid-template-columns: minmax(0, 1fr); } }
+    .side { position: sticky; inset-block-start: 3ex; max-block-size: calc(100dvh - 6ex); grid-template-rows: auto auto minmax(0, 1fr); }
+    #tree { overflow: auto; font-size: .93rem; }
+    details { padding-inline-start: 1.6ex; } #tree > details, #tree > .f { padding-inline-start: 0; }
+    summary { cursor: pointer; padding: .2ex .4ex; border-radius: .6ex; display: flex; gap: .6ex; align-items: center; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    .f { display: flex; gap: .6ex; align-items: center; padding: .2ex .4ex; margin-inline-start: 1.6ex; border-radius: .6ex; cursor: pointer; }
+    .f:hover, summary:hover { background: var(--bg-sunk); }
+    .f[aria-current] { background: var(--fill); color: var(--on-fill); }
+    .f.staged::after { content: '●'; margin-inline-start: auto; color: var(--warn); }
+    .f[aria-current].staged::after { color: inherit; }
+    #text { inline-size: 100%; min-block-size: 60dvh; }
+    #binary img, #binary video { max-inline-size: 100%; max-block-size: 60dvh; border-radius: 1ex; box-shadow: var(--shadow); }
+    #binary .note { margin-block-start: 1ex; }
+    #new { anchor-name: --new; }
+    .pop { position-anchor: --new; position-area: bottom span-right; inset: auto; margin: 1ex 0 0; inline-size: min(26rem, 90vw); border: 0; color: var(--fg); box-shadow: var(--shadow-lift); }
+    .pop:not(:popover-open) { display: none; }`;
+  path = null; dir = '';
+  connectedCallback() {
+    this.$('#filter').oninput = () => this.tree();
+    this.$('#refresh').onclick = () => this.busy(this.$('#refresh'), () => App.refresh());
+    const nf = this.$('#newform');
+    nf.addEventListener('toggle', ev => { if (ev.newState === 'open') { nf.path.value = this.dir ? `${this.dir}/` : ''; nf.path.focus(); } });
+    nf.onsubmit = ev => { ev.preventDefault(); nf.hidePopover(); this.open(nf.path.value.trim().replace(/^\/+/, ''), true); };
+    this.$('#upload').onchange = async ev => {
+      for (const file of ev.target.files) {
+        const path = (this.dir ? `${this.dir}/` : '') + file.name;
+        App.stage(Ops.put(path, App.snap.sha(path), new Uint8Array(await file.arrayBuffer())));
+      }
+      ev.target.value = '';
+    };
+    this.$('#replace').onchange = async ev => {
+      const file = ev.target.files[0]; ev.target.value = '';
+      if (file) { App.stage(Ops.put(this.path, App.snap.sha(this.path), new Uint8Array(await file.arrayBuffer()))); this.open(this.path); }
+    };
+    let timer;
+    this.$('#text').oninput = () => { clearTimeout(timer); timer = setTimeout(() => this.edited(), 300); };
+    this.$('#revert').onclick = () => { App.unstage(`file:${this.path}`); this.open(this.path); };
+    this.$('#delete').onclick = () => { App.stage(Ops.remove(this.path, App.snap.sha(this.path))); this.open(this.path); };
+    this.$('#format').onclick = () => {
+      try { this.$('#text').value = JSON.stringify(JSON.parse(this.$('#text').value), null, 1) + '\n'; this.edited(); }
+      catch (e) { this.$('#problem').textContent = e.message; }
+    };
+    App.on('snap', () => { this.tree(); if (this.path) this.open(this.path); });
+    App.on('stage', () => this.tree());
+  }
+  paths() {
+    const all = new Set(App.snap?.files.keys() ?? []);
+    for (const op of App.ops.values()) if (op.path) op.content === null ? all.delete(op.path) : all.add(op.path);
+    return [...all].sort();
+  }
+  tree() {
+    const q = this.$('#filter').value.trim().toLowerCase(), paths = this.paths(), staged = new Set([...App.ops.values()].map(o => o.path));
+    const file = p => h('div', { class: `f${staged.has(p) ? ' staged' : ''}`, 'aria-current': p === this.path ? 'true' : null, title: p, onclick: () => this.open(p) },
+      icon('file'), h('span', { class: 'ellip' }, q ? p : p.split('/').pop()));
+    const root = this.$('#tree'), open = new Set(this.$$('details[open]').map(d => d.dataset.dir));
+    if (q) return root.replaceChildren(...paths.filter(p => p.toLowerCase().includes(q)).slice(0, 400).map(file));
+    // Folders render their children only when opened, so a tree of thousands of files stays cheap.
+    const folder = (prefix, list) => {
+      const dirs = new Map(), files = [];
+      for (const p of list) {
+        const rest = p.slice(prefix.length), i = rest.indexOf('/');
+        if (i < 0) files.push(p); else (dirs.get(rest.slice(0, i)) ?? dirs.set(rest.slice(0, i), []).get(rest.slice(0, i))).push(p);
+      }
+      return [...[...dirs].map(([name, sub]) => {
+        const dir = prefix + name, d = h('details', { 'data-dir': dir }, h('summary', {}, icon('folder'), name, h('span', { class: 'dim' }, ` ${sub.length}`)));
+        const fill = () => { if (d.open && d.children.length === 1) d.append(...folder(`${dir}/`, sub)); if (d.open) this.setDir(dir); };
+        d.addEventListener('toggle', fill);
+        if (open.has(dir) || (this.path ?? '').startsWith(`${dir}/`)) { d.open = true; fill(); }
+        return d;
+      }), ...files.map(file)];
+    };
+    root.replaceChildren(...folder('', paths));
+  }
+  setDir(dir) { this.dir = dir; this.$('#dir').textContent = dir ? `into ${dir}/` : 'into /'; }
+  async open(path, create = false) {
+    this.path = path; this.setDir(path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '');
+    this.tree();
+    const op = App.ops.get(`file:${path}`), base = App.snap.sha(path);
+    this.$('#hint').hidden = true; this.$('#editor').hidden = false;
+    this.$('#path').textContent = path; this.$('#problem').textContent = '';
+    const ta = this.$('#text'), bin = this.$('#binary');
+    const bytes = op ? (op.content === null ? null : typeof op.content === 'string' ? te.encode(op.content) : op.content) : create || !base ? new Uint8Array() : await App.snap.bytes(path);
+    if (path !== this.path) return;
+    this.base = base; this.original = base ? asText(await App.snap.bytes(path)) : '';
+    const text = bytes && asText(bytes);
+    this.$('#meta').textContent = op ? (op.content === null ? 'staged for deletion' : 'staged') : base ? `${size(bytes.length)} · ${base.slice(0, 7)}` : 'new file';
+    this.$('#format').hidden = !path.endsWith('.json') || text == null;
+    this.$('#delete').hidden = !base || op?.content === null;
+    this.$('#revert').hidden = !op;
+    ta.hidden = text == null; bin.hidden = text != null;
+    ta.readOnly = op?.content === null;
+    if (text != null) { ta.value = text; this.$('#problem').textContent = jsonProblem(path, text) ?? ''; }
+    else {
+      const type = { png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', webp: 'image', svg: 'image', avif: 'image', mp4: 'video', webm: 'video' }[path.split('.').pop().toLowerCase()];
+      const url = bytes ? URL.createObjectURL(new Blob([bytes], { type: type === 'video' ? 'video/mp4' : path.endsWith('.svg') ? 'image/svg+xml' : '' })) : null;
+      bin.replaceChildren(url && type === 'image' ? h('img', { src: url, alt: path }) : url && type === 'video' ? h('video', { src: url, controls: true, muted: true }) : '',
+        h('p', { class: 'dim note' }, bytes ? `Binary file, ${size(bytes.length)}. Replace it with an upload.` : 'Staged for deletion.'));
+    }
+  }
+  edited() {
+    const text = this.$('#text').value;
+    this.$('#problem').textContent = jsonProblem(this.path, text) ?? '';
+    if (text === this.original && this.base) App.unstage(`file:${this.path}`);
+    else App.stage(Ops.put(this.path, this.base, text));
+    this.$('#revert').hidden = !App.ops.has(`file:${this.path}`);
+    this.$('#meta').textContent = App.ops.has(`file:${this.path}`) ? 'staged' : `${this.base?.slice(0, 7) ?? 'new file'}`;
+  }
+}
+
+class ChangeList extends Base {
+  static template = 't-change-list';
+  static css = `:host { display: block; max-inline-size: 60rem; }
+    #ops li { align-items: start; }
+    #ops .body { flex: 1; display: grid; gap: .4ex; min-inline-size: 0; }
+    #ops pre { margin: 0; padding: 1ex 1.4ex; background: var(--bg-sunk); border-radius: 1ex; overflow: auto; font: .82rem/1.45 var(--mono); max-block-size: 20rem; }
+    #ops .problem { color: var(--bad); font-size: .9rem; }
+    #log a { font-weight: 600; }`;
+  connectedCallback() {
+    App.on('stage', () => this.render());
+    this.$('#commit').onclick = () => this.busy(this.$('#commit'), async () => {
+      const ops = [...App.ops.values()], bad = ops.map(o => o.problem()).filter(Boolean);
+      if (bad.length) throw new Error(bad.join(' '));
+      const message = this.$('#message').value.trim() || this.summary(ops);
+      const log = this.$('#log');
+      try {
+        const c = await App.commit(message, s => { log.textContent = `${s}…`; });
+        this.$('#message').value = '';
+        log.replaceChildren('Pushed ', h('a', { href: c.html_url, target: '_blank', rel: 'noopener' }, c.sha.slice(0, 7)),
+          '. Pages redeploys in a minute or two (', h('a', { href: `https://github.com/${App.repo.full}/actions`, target: '_blank', rel: 'noopener' }, 'Actions'), ').');
+      } catch (e) {
+        log.textContent = '';
+        throw e instanceof Conflict ? e : new Error(`GitHub said: ${e.message}`);
+      }
+    });
+    this.render();
+  }
+  summary(ops) {
+    if (ops.length === 1) return `admin: ${ops[0].label}`;
+    return `admin: ${plural(ops.length, 'change')}\n\n${ops.map(o => `- ${o.label}`).join('\n')}`;
+  }
+  render() {
+    const ops = [...App.ops.values()];
+    this.$('#none').hidden = ops.length > 0;
+    this.$('#commit').disabled = !ops.length;
+    this.$('#message').placeholder = ops.length ? this.summary(ops) : '';
+    this.$('#ops').replaceChildren(...ops.map(op => h('li', {}, icon(op.icon),
+      h('div', { class: 'body' }, h('b', { class: 'ellip' }, op.label), op.detail ? h('span', { class: 'dim' }, op.detail) : null,
+        op.problem() ? h('span', { class: 'problem' }, op.problem()) : null,
+        op.entry && op.icon !== 'trash' ? h('details', {}, h('summary', { class: 'dim' }, 'Entry'), h('pre', {}, JSON.stringify(op.entry, null, 1))) : null),
+      h('button', { class: 'btn icon', title: 'Discard', onclick: () => App.unstage(op.key) }, icon('close')))));
+  }
+}
+
+for (const [name, C] of Object.entries({ 'x-icon': XIcon, 'lock-screen': LockScreen, 'vault-form': VaultForm,
+  'feed-composer': FeedComposer, 'file-browser': FileBrowser, 'change-list': ChangeList })) customElements.define(name, C);
+
+/* ---------- page ---------- */
+
+const tab = () => {
+  const name = location.hash.slice(1) || 'compose';
+  for (const s of $$('#work > section')) s.toggleAttribute('data-active', s.dataset.tab === name);
+  for (const a of $$('#tabs a')) a.toggleAttribute('aria-current', a.hash === `#${name}`);
+};
+addEventListener('hashchange', tab);
+tab();
+
+const themeIcon = () => $('#theme x-icon').setAttribute('name', document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon');
+$('#theme').onclick = () => { toggleTheme(); themeIcon(); };
+themeIcon();
+
+App.on('unlock', () => {
+  $('lock-screen').hidden = true; $('#work').hidden = false; $('#lock').hidden = false; $('#who').hidden = false;
+  const days = App.vault.expires ? Math.ceil((new Date(App.vault.expires) - Date.now()) / 864e5) : null;
+  $('#expiry').textContent = days == null ? '' : days < 0 ? 'token expired' : `token expires in ${plural(days, 'day')}`;
+  $('#expiry').classList.toggle('soon', days != null && days < 14);
+});
+App.on('snap', () => { $('#who').textContent = `${App.repo.full} · ${App.repo.branch} @ ${App.snap.commit.sha.slice(0, 7)}`; });
+App.on('lock', () => {
+  $('lock-screen').hidden = false; $('#work').hidden = true; $('#lock').hidden = true; $('#who').hidden = true; $('#expiry').textContent = '';
+  $('lock-screen').focus();
+});
+App.on('stage', () => { $('#count').textContent = App.ops.size || ''; });
+$('#lock').onclick = () => App.lock();
+addEventListener('beforeunload', ev => { if (App.ops.size) ev.preventDefault(); });
+
+// The token lives only in this tab's memory, and goes after half an hour without a key or a click.
+let lastSeen = Date.now();
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { lastSeen = Date.now(); }, { capture: true, passive: true });
+setInterval(() => { if (App.repo && Date.now() - lastSeen > 30 * 6e4) App.lock(); }, 6e4);
+//]]>
+</script>
+</body>
+</html>
