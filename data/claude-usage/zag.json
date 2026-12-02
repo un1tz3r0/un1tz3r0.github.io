@@ -1,0 +1,246 @@
+{
+ "generated": "2026-12-02T22:47:03Z",
+ "machine": "zag",
+ "publish": [
+  "sessions",
+  "tokens"
+ ],
+ "days": {
+  "2026-11-19": {
+   "sessions": 1,
+   "tokens": {
+    "in": 20,
+    "out": 22883,
+    "cache_read": 368097,
+    "cache_write": 42908
+   },
+   "models": {
+    "claude-opus-5-5": 22903
+   }
+  },
+  "2026-11-20": {
+   "sessions": 1,
+   "tokens": {
+    "in": 128,
+    "out": 35971,
+    "cache_read": 5264236,
+    "cache_write": 182176
+   },
+   "models": {
+    "claude-opus-5-5": 36099
+   }
+  },
+  "2026-11-22": {
+   "sessions": 2,
+   "tokens": {
+    "in": 250,
+    "out": 107162,
+    "cache_read": 14263624,
+    "cache_write": 247260
+   },
+   "models": {
+    "claude-opus-5-5": 107412
+   },
+   "repos": {
+    "un1tz3r0/vfbd3": {
+     "sessions": 1,
+     "tokens": {
+      "in": 66,
+      "out": 32162,
+      "cache_read": 2750126,
+      "cache_write": 89588
+     }
+    }
+   }
+  },
+  "2026-11-24": {
+   "sessions": 2,
+   "tokens": {
+    "in": 24,
+    "out": 37725,
+    "cache_read": 718706,
+    "cache_write": 117017
+   },
+   "models": {
+    "claude-opus-5-5": 37749
+   }
+  },
+  "2026-11-25": {
+   "sessions": 2,
+   "tokens": {
+    "in": 336,
+    "out": 127715,
+    "cache_read": 21566143,
+    "cache_write": 399478
+   },
+   "models": {
+    "claude-opus-5-5": 128051
+   }
+  },
+  "2026-11-26": {
+   "sessions": 4,
+   "tokens": {
+    "in": 236,
+    "out": 176647,
+    "cache_read": 13771897,
+    "cache_write": 493498
+   },
+   "models": {
+    "claude-opus-5-5": 176883
+   },
+   "repos": {
+    "un1tz3r0/funnelcake": {
+     "sessions": 1,
+     "tokens": {
+      "in": 156,
+      "out": 119832,
+      "cache_read": 9692071,
+      "cache_write": 173535
+     }
+    },
+    "un1tz3r0/geo": {
+     "sessions": 1,
+     "tokens": {
+      "in": 14,
+      "out": 1770,
+      "cache_read": 274779,
+      "cache_write": 30692
+     }
+    },
+    "un1tz3r0/systemd-crypt-automount": {
+     "sessions": 1,
+     "tokens": {
+      "in": 6,
+      "out": 592,
+      "cache_read": 72132,
+      "cache_write": 25988
+     }
+    }
+   }
+  },
+  "2026-11-27": {
+   "sessions": 4,
+   "tokens": {
+    "in": 236,
+    "out": 213355,
+    "cache_read": 14357789,
+    "cache_write": 508683
+   },
+   "models": {
+    "claude-opus-5-5": 213591
+   },
+   "repos": {
+    "un1tz3r0/funnelcake": {
+     "sessions": 1,
+     "tokens": {
+      "in": 172,
+      "out": 170970,
+      "cache_read": 12151270,
+      "cache_write": 307020
+     }
+    },
+    "un1tz3r0/geo": {
+     "sessions": 1,
+     "tokens": {
+      "in": 44,
+      "out": 29048,
+      "cache_read": 1914772,
+      "cache_write": 124209
+     }
+    }
+   }
+  },
+  "2026-11-28": {
+   "sessions": 3,
+   "tokens": {
+    "in": 26,
+    "out": 8389,
+    "cache_read": 569233,
+    "cache_write": 93279
+   },
+   "models": {
+    "claude-opus-5-5": 8415
+   },
+   "repos": {
+    "un1tz3r0/funnelcake": {
+     "sessions": 1,
+     "tokens": {
+      "in": 12,
+      "out": 4670,
+      "cache_read": 257387,
+      "cache_write": 40315
+     }
+    }
+   }
+  },
+  "2026-11-29": {
+   "sessions": 2,
+   "tokens": {
+    "in": 730,
+    "out": 592338,
+    "cache_read": 77272471,
+    "cache_write": 1354408
+   },
+   "models": {
+    "claude-opus-5-5": 593068
+   },
+   "repos": {
+    "un1tz3r0/funnelcake": {
+     "sessions": 1,
+     "tokens": {
+      "in": 606,
+      "out": 479319,
+      "cache_read": 67474778,
+      "cache_write": 869199
+     }
+    }
+   }
+  },
+  "2026-11-30": {
+   "sessions": 1,
+   "tokens": {
+    "in": 10,
+    "out": 1889,
+    "cache_read": 338727,
+    "cache_write": 38025
+   },
+   "models": {
+    "claude-opus-5-5": 1899
+   },
+   "repos": {
+    "un1tz3r0/funnelcake": {
+     "sessions": 1,
+     "tokens": {
+      "in": 10,
+      "out": 1889,
+      "cache_read": 338727,
+      "cache_write": 38025
+     }
+    }
+   }
+  },
+  "2026-12-02": {
+   "sessions": 1,
+   "tokens": {
+    "in": 86,
+    "out": 54145,
+    "cache_read": 4506271,
+    "cache_write": 121625
+   },
+   "models": {
+    "claude-opus-5-5": 54231
+   },
+   "repos": {
+    "un1tz3r0/funnelcake": {
+     "sessions": 1,
+     "tokens": {
+      "in": 86,
+      "out": 54145,
+      "cache_read": 4506271,
+      "cache_write": 121625
+     }
+    }
+   }
+  }
+ }
+}
