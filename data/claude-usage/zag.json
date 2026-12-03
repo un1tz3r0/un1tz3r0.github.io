@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-03T22:30:36Z",
+ "generated": "2026-12-03T23:30:36Z",
  "machine": "zag",
  "publish": [
   "sessions",
@@ -28,6 +28,17 @@
    },
    "models": {
     "claude-opus-5-5": 36099
+   },
+   "repos": {
+    "un1tz3r0/un1tz3r0.github.io": {
+     "sessions": 1,
+     "tokens": {
+      "in": 128,
+      "out": 35971,
+      "cache_read": 5264236,
+      "cache_write": 182176
+     }
+    }
    }
   },
   "2026-11-22": {
@@ -42,6 +53,15 @@
     "claude-opus-5-5": 107412
    },
    "repos": {
+    "un1tz3r0/un1tz3r0.github.io": {
+     "sessions": 1,
+     "tokens": {
+      "in": 184,
+      "out": 75000,
+      "cache_read": 11513498,
+      "cache_write": 157672
+     }
+    },
     "un1tz3r0/vfbd3": {
      "sessions": 1,
      "tokens": {
@@ -75,6 +95,17 @@
    },
    "models": {
     "claude-opus-5-5": 128051
+   },
+   "repos": {
+    "un1tz3r0/un1tz3r0.github.io": {
+     "sessions": 1,
+     "tokens": {
+      "in": 264,
+      "out": 101234,
+      "cache_read": 17970946,
+      "cache_write": 312972
+     }
+    }
    }
   },
   "2026-11-26": {
@@ -170,6 +201,15 @@
       "cache_read": 257387,
       "cache_write": 40315
      }
+    },
+    "un1tz3r0/un1tz3r0.github.io": {
+     "sessions": 1,
+     "tokens": {
+      "in": 2,
+      "out": 432,
+      "cache_read": 25905,
+      "cache_write": 24665
+     }
     }
    }
   },
@@ -192,6 +232,15 @@
       "out": 479319,
       "cache_read": 67474778,
       "cache_write": 869199
+     }
+    },
+    "un1tz3r0/un1tz3r0.github.io": {
+     "sessions": 1,
+     "tokens": {
+      "in": 124,
+      "out": 113019,
+      "cache_read": 9797693,
+      "cache_write": 485209
      }
     }
    }
@@ -252,15 +301,26 @@
    }
   },
   "2026-12-03": {
-   "sessions": 1,
+   "sessions": 3,
    "tokens": {
-    "in": 34,
-    "out": 10838,
-    "cache_read": 787062,
-    "cache_write": 53291
+    "in": 60,
+    "out": 19618,
+    "cache_read": 1660150,
+    "cache_write": 175116
    },
    "models": {
-    "claude-opus-5-5": 10872
+    "claude-opus-5-5": 19678
+   },
+   "repos": {
+    "un1tz3r0/un1tz3r0.github.io": {
+     "sessions": 1,
+     "tokens": {
+      "in": 24,
+      "out": 7108,
+      "cache_read": 849358,
+      "cache_write": 91940
+     }
+    }
    }
   }
  }
