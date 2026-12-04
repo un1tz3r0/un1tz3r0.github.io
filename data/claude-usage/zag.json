@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-04T05:43:17Z",
+ "generated": "2026-12-04T06:43:16Z",
  "machine": "zag",
  "publish": [
   "sessions",
@@ -303,13 +303,13 @@
   "2026-12-03": {
    "sessions": 3,
    "tokens": {
-    "in": 60,
-    "out": 19618,
-    "cache_read": 1660150,
-    "cache_write": 175116
+    "in": 82,
+    "out": 56800,
+    "cache_read": 2303816,
+    "cache_write": 274050
    },
    "models": {
-    "claude-opus-5-5": 19678
+    "claude-opus-5-5": 56882
    },
    "repos": {
     "un1tz3r0/un1tz3r0.github.io": {
