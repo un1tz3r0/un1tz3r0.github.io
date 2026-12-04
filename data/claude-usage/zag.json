@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-04T18:57:29Z",
+ "generated": "2026-12-04T19:57:29Z",
  "machine": "zag",
  "publish": [
   "sessions",
@@ -342,15 +342,15 @@
    }
   },
   "2026-12-04": {
-   "sessions": 3,
+   "sessions": 4,
    "tokens": {
-    "in": 46,
-    "out": 18973,
-    "cache_read": 2826956,
-    "cache_write": 173095
+    "in": 200,
+    "out": 104599,
+    "cache_read": 15452644,
+    "cache_write": 355322
    },
    "models": {
-    "claude-opus-5-5": 19019
+    "claude-opus-5-5": 104799
    },
    "repos": {
     "un1tz3r0/geo": {
@@ -369,6 +369,15 @@
       "out": 11757,
       "cache_read": 1941019,
       "cache_write": 17673
+     }
+    },
+    "un1tz3r0/blenderlauncher": {
+     "sessions": 1,
+     "tokens": {
+      "in": 154,
+      "out": 85626,
+      "cache_read": 12625688,
+      "cache_write": 182227
      }
     }
    }
