@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-04T08:57:38Z",
+ "generated": "2026-12-04T09:57:38Z",
  "machine": "zag",
  "publish": [
   "sessions",
@@ -297,6 +297,15 @@
       "cache_read": 2657757,
       "cache_write": 200056
      }
+    },
+    "un1tz3r0/junxel.js": {
+     "sessions": 1,
+     "tokens": {
+      "in": 2,
+      "out": 537,
+      "cache_read": 23730,
+      "cache_write": 27889
+     }
     }
    }
   },
@@ -312,6 +321,15 @@
     "claude-opus-5-5": 266578
    },
    "repos": {
+    "un1tz3r0/junxel.js": {
+     "sessions": 1,
+     "tokens": {
+      "in": 98,
+      "out": 71405,
+      "cache_read": 4807811,
+      "cache_write": 180699
+     }
+    },
     "un1tz3r0/un1tz3r0.github.io": {
      "sessions": 2,
      "tokens": {
@@ -342,6 +360,15 @@
       "out": 2399,
       "cache_read": 573621,
       "cache_write": 115254
+     }
+    },
+    "un1tz3r0/junxel.js": {
+     "sessions": 1,
+     "tokens": {
+      "in": 24,
+      "out": 11757,
+      "cache_read": 1941019,
+      "cache_write": 17673
      }
     }
    }
