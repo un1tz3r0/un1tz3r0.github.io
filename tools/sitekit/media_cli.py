@@ -1,6 +1,8 @@
 """The `sitekit gallery` and `sitekit video` command trees.
 
     sitekit gallery ls [ALBUM]                      albums, or the images in one
+    sitekit gallery send [FILE...]                  a window: file these into an album, new or existing
+    sitekit gallery editor [FILE...]                a window: albums, images and their words; drag FILEs in
     sitekit gallery image add|rm|ls|edit|show|hide|move|rename|replace|info|download ...
     sitekit gallery album create|rm|ls|edit|add|remove|move|sort|cover|thumb|feature|unfeature|show|hide|rename|info|download ...
     sitekit video add|rm|ls|edit|show|hide|feature|unfeature|move|sort|refresh|info ...
@@ -52,11 +54,20 @@ def sub(parent, name: str, help_: str, aliases=()) -> argparse.ArgumentParser:
 def add_parsers(top) -> None:
     g = top.add_parser('gallery', help='images and albums: add, arrange, describe, feature, hide, remove, download',
                        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    gs = g.add_subparsers(dest='noun', required=True, metavar='{ls,image,album,add,rm}')
+    gs = g.add_subparsers(dest='noun', required=True, metavar='{ls,image,album,add,rm,send,editor}')
 
     p = sub(gs, 'ls', 'list the albums, or the images in one album')
     p.add_argument('album', nargs='?')
     p.add_argument('--images', action='store_true', help='list every image instead')
+
+    for verb, what, aliases in (('send', ('a window that files images and videos into an album you pick or name (GTK 4); '
+                                          'with no files, it asks for them first'), []),
+                                ('editor', ('a window for albums, images and their words; the files given wait in a strip '
+                                            'to drag in (GTK 4)'), ['gui'])):
+        p = sub(gs, verb, what, aliases)
+        p.add_argument('files', nargs='*', help='image or video files, or folders of them')
+        p.add_argument('--pulse', action='store_true', help="work on pulse's site checkout (pulse.toml's site), wherever "
+                       'you are; the desktop launchers do. Without it and outside a checkout, that is the default too')
 
     # shortcuts kept from the first gallery command
     image_add(sub(gs, 'add', 'same as `gallery image add`'))

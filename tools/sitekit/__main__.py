@@ -109,7 +109,7 @@ def gui(name: str):
     try:
         return importlib.import_module(f'.{name}', __package__)
     except (ImportError, ValueError) as e:
-        sys.exit(f'sitekit: {e}. The panel icon and settings window need PyGObject, GTK 4 and libadwaita '
+        sys.exit(f'sitekit: {e}. The panel icon and the settings and gallery windows need PyGObject, GTK 4 and libadwaita '
                  '(Debian/Ubuntu: python3-gi gir1.2-adw-1); in a venv, create it with --system-site-packages')
 
 
@@ -230,8 +230,26 @@ async def commit(site: Path, feed: Feed, entries: list[dict], msg: str) -> None:
         print(f'sitekit: the feed is saved but not committed: {e}', file=sys.stderr)
 
 
+def gallery_site(a: argparse.Namespace) -> Path:
+    """--site; else, unless --pulse, the checkout you are in (or SITEKIT_SITE); else pulse's own checkout, which is
+    where the desktop launchers work, since they start in no checkout in particular."""
+    if a.site:
+        return a.site.resolve()
+    here = Path.cwd().resolve()
+    if not a.pulse and (os.environ.get('SITEKIT_SITE') or any((d / 'site.toml').exists() for d in (here, *here.parents))):
+        return find_site()
+    site = expand(load_toml(expand(pulse.CONFIG)).get('site', '~/.local/share/sitekit/site'))
+    if not (site / 'site.toml').exists():
+        sys.exit(f'sitekit: pulse\'s site checkout {site} has no site.toml yet; run inside a checkout, or give --site')
+    return site
+
+
 def main(argv=None) -> None:
-    asyncio.run(dispatch(parser().parse_args(argv)))
+    a = parser().parse_args(argv)
+    if a.cmd == 'gallery' and a.noun in ('send', 'editor', 'gui'):
+        # GTK runs its own main loop (with asyncio on it), so the windows start outside asyncio.run
+        sys.exit(gui('gallery_app').main('send' if a.noun == 'send' else 'editor', gallery_site(a), a.files))
+    asyncio.run(dispatch(a))
 
 
 if __name__ == '__main__':

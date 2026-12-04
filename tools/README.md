@@ -430,6 +430,38 @@ file that's already in the gallery with `--to` just files it into that album.
 | `rename ALBUM NEW` · `rm ALBUM… [--purge]` | `--purge` also deletes images no other album holds |
 | `ls` · `images ALBUM` · `info ALBUM` · `download ALBUM [-o DIR]` | |
 
+### Gallery windows (GTK 4)
+
+```sh
+sitekit gallery send ~/Pictures/riso/*.jpg      # pick an album, or name a new one; encode, file and commit
+sitekit gallery editor ~/Pictures/riso          # albums, images and their words; the files wait on a strip to drag in
+```
+
+`sitekitctl install` also adds both to your app grid, as *Gallery Editor* and *Send to Gallery*, and to your file
+manager's *Open With* menu for images, videos and folders. Launched that way, or with `--pulse`, they work on pulse's
+site checkout (`site` in `pulse.toml`). From a terminal inside a checkout, they work on that one. Started from the
+app grid with no files, *Send to Gallery* asks for them first.
+
+`send` is a short wizard. It offers the album you last filed into, or a new album with a name, address and markdown
+description. Then it encodes the files into the album and commits, like `gallery add --to`. Files already in the
+gallery are only filed into the album.
+
+`editor` puts the files you name on a strip along the top. Below it are three panes:
+
+- **Albums**, with *All images* first. Drag albums to reorder them.
+- **The chosen album**: its title and subtitle, a *Details* row (date, place, address, story, featured, hidden, cover),
+  and its images as cards, icons or rows.
+- **The chosen image**, with a card of its fields over it. Drag the card by its top bar or fold it away. Drag fields
+  by their handles to reorder them, × removes one, and + adds one of the fields the site knows or a custom one.
+
+To queue files, drag them from the strip (or the file manager) onto an album or between its images. Drag images to
+reorder them, or onto another album to file them there too. Right-click an image to make it the thumbnail, add it to
+the cover, move it, take it out of the album or delete it. Nothing is written until **Save** (Ctrl+S). Save encodes
+the queue, writes `data/gallery.json` and commits it all in one commit. If a file fails to encode, nothing is written
+and the failed file stays queued. If something else changed `data/gallery.json` meanwhile, Save asks whether to
+overwrite it or reload. **Publish** runs `sitekit mirror` when `[media]` has a bucket, then `sitekit push`. The last
+album and view are remembered in `~/.local/state/sitekit/gallery-gui.json`.
+
 On the site, `#gallery` shows featured albums in a carousel above every album, as masonry cards or a paged list. You
 can sort by the order you set, the album's date, or when it was created or last changed. `#gallery/ALBUM` cycles the
 album's covers above its story and images. `#gallery/all` shows every image. Empty and hidden albums are left out.

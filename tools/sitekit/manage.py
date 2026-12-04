@@ -73,9 +73,27 @@ class Runtime:
         return self.package / 'sitekit' / 'extension'
 
 
-def desktop(rt: Runtime, name: str, comment: str, args: str, categories: str, extra: str = '') -> str:
+GALLERY_ID = 'io.github.un1tz3r0.SitekitGallery'     # gallery_app's application id, which doesn't import GTK here
+# What the gallery launchers are offered for in a file manager's Open With: the media `gallery add` reads, and folders
+MEDIA_TYPES = ('image/jpeg;image/png;image/webp;image/gif;image/avif;image/heic;image/heif;image/tiff;image/bmp;'
+               'video/mp4;video/quicktime;video/x-m4v;video/webm;video/x-matroska;video/x-msvideo;inode/directory;')
+
+
+def desktop(rt: Runtime, name: str, comment: str, args: str, categories: str, extra: str = '',
+            icon: str = 'sitekit-pulse', wm_class: str = APP_ID) -> str:
     return (f'[Desktop Entry]\nType=Application\nName={name}\nComment={comment}\nExec={rt.command(args)}\n'
-            f'Icon=sitekit-pulse\nTerminal=false\nCategories={categories}\nStartupWMClass={APP_ID}\n{extra}')
+            f'Icon={icon}\nTerminal=false\nCategories={categories}\nStartupWMClass={wm_class}\n{extra}')
+
+
+def gallery_launchers(rt: Runtime, apps: Path) -> dict[Path, str]:
+    """The gallery editor and send wizard, both on pulse's site checkout (--pulse) whatever folder they start in."""
+    entry = lambda name, comment, verb, keywords: desktop(
+        rt, name, comment, f'gallery {verb} --pulse %F', 'Graphics;Photography;GTK;',
+        f'MimeType={MEDIA_TYPES}\nKeywords=sitekit;gallery;album;{keywords}\n', icon='sitekit-gallery', wm_class=GALLERY_ID)
+    return {apps / 'sitekit-gallery.desktop': entry('Gallery Editor', "Albums, images and their words for the site's gallery",
+                                                    'editor', 'photos;edit;'),
+            apps / 'sitekit-gallery-send.desktop': entry('Send to Gallery', "File images and videos into an album on the site",
+                                                         'send', 'upload;share;')}
 
 
 def files(rt: Runtime, every: int) -> dict[Path, str]:
@@ -93,6 +111,7 @@ def files(rt: Runtime, every: int) -> dict[Path, str]:
                                                          'settings', 'Settings;Utility;GTK;', 'Keywords=sitekit;pulse;activity;\n'),
         apps / 'sitekit-pulse-indicator.desktop': indicator('NoDisplay=true\n'),
         autostart / 'sitekit-pulse-indicator.desktop': indicator('X-GNOME-Autostart-enabled=true\nNoDisplay=true\n'),
+        **gallery_launchers(rt, apps),
         native.HOST: f'#!/bin/sh\nPYTHONPATH="{rt.package}${{PYTHONPATH:+:$PYTHONPATH}}" exec "{rt.python}" -m sitekit.native\n',
         **{folder / f'{native.NAME}.json': json.dumps(m, indent=2) + '\n' for folder, m in native.manifests() if folder.parent.exists()},
     }
@@ -209,6 +228,8 @@ async def install(config: Path, layout: update.Layout, dev: bool = False, url: s
         shutil.copyfile(src, dst)
     if shutil.which('gtk-update-icon-cache'):
         subprocess.run(['gtk-update-icon-cache', '-q', '-t', str(expand('~/.local/share/icons/hicolor'))], check=False)
+    if shutil.which('update-desktop-database'):     # so file managers offer the gallery launchers in Open With
+        subprocess.run(['update-desktop-database', '-q', str(expand('~/.local/share/applications'))], check=False)
     say(f'wrote the systemd units, launchers, icons and browser host for {rt.layout.current_tag() if rt.layout else rt.package}')
 
     if not s.browser.get('history'):

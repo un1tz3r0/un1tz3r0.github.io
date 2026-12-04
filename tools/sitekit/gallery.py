@@ -123,8 +123,9 @@ async def encode(site: Path, src: Path, item: dict, masters: Path | None) -> dic
     for k in ('src', 'full', 'duration'):
         item.pop(k, None)
     item |= {'kind': kind, 'poster': poster}
-    at = '0' if kind != 'video' else str(info['duration'] / 10)
-    jobs = [ffmpeg('-ss', at, '-i', str(src), '-vf', fit(POSTER), '-frames:v', '1', '-c:v', 'libwebp', '-quality', '80', str(site / poster))]
+    # seek only into videos: ffmpeg 9 makes no frame at all for a still or GIF given -ss, even -ss 0
+    seek = ('-ss', str(info['duration'] / 10)) if kind == 'video' else ()
+    jobs = [ffmpeg(*seek, '-i', str(src), '-vf', fit(POSTER), '-frames:v', '1', '-c:v', 'libwebp', '-quality', '80', str(site / poster))]
     if kind == 'image':
         item['src'] = f'gallery/{stem}.webp'
         jobs.append(ffmpeg('-i', str(src), '-vf', longest(STILL), '-frames:v', '1', '-c:v', 'libwebp', '-quality', '86', str(site / item['src'])))
@@ -139,6 +140,9 @@ async def encode(site: Path, src: Path, item: dict, masters: Path | None) -> dic
         jobs.append(ffmpeg('-i', str(src), '-vf', longest(16000), '-frames:v', '1', '-c:v', 'libwebp', '-quality', '95', target) if kind == 'image' else
                     ffmpeg('-i', str(src), '-vf', fit(1080), *H264, '-crf', '20', *(('-c:a', 'aac', '-b:a', '192k') if kind == 'video' else ('-an',)), target))
     await asyncio.gather(*jobs)
+    for key in ('src', 'poster'):
+        if not (site / item[key]).stat().st_size:
+            raise RuntimeError(f'ffmpeg wrote an empty {item[key]} from {src.name}')
     made = await probe(site / item['src'])
     item |= {'w': made['w'], 'h': made['h']}
     if 'date' not in item and (when := exif_date(src) or info['created']):
@@ -181,6 +185,27 @@ def sources(args: Iterable[str]) -> list[str]:
         else:
             raise Problem(f'{s}: no such file or folder')
     return out
+
+
+def file_sha(path: Path) -> str:
+    """The short content hash an image keeps as `sha`, so the same file is never added twice."""
+    h = hashlib.sha1()
+    with open(path, 'rb') as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()[:12]
+
+
+def check_album_id(new: str, albums: Iterable[str], images: Iterable[str]) -> str:
+    """`new` as a slug, if no album or image has it and it isn't the gallery's own address."""
+    new = slug(new)
+    if new == 'all':
+        raise Problem('"all" is the address of the whole gallery; pick another album id')
+    if new in set(albums):
+        raise Problem(f'there is already an album {new!r}')
+    if new in set(images):
+        raise Problem(f'{new!r} is already an image id; albums and images share addresses on the site')
+    return new
 
 
 def check_date(v: str | None) -> str | None:
@@ -294,7 +319,7 @@ class Gallery:
 
         async def one(source: str) -> dict | None:
             src = Path(source)
-            sha = hashlib.sha1(src.read_bytes()).hexdigest()[:12]
+            sha = await asyncio.to_thread(file_sha, src)
             if (old := have.get(sha)) and not refresh:
                 out.append(f'{src.name}: already in the gallery as {old["id"]}')
                 placed.append(old['id'])
@@ -333,7 +358,7 @@ class Gallery:
         item = self.image(id_)
         [path] = [str(await fetch(s, expand('~/.cache/sitekit/downloads'))) if re.match(r'https?://', s) else s for s in sources([source])]
         old = {k: item.get(k) for k in ('src', 'poster')}
-        item['sha'] = hashlib.sha1(Path(path).read_bytes()).hexdigest()[:12]
+        item['sha'] = file_sha(Path(path))
         await encode(self.site, Path(path), item, self.masters)
         for key, p in old.items():
             if p and p != item[key] and '://' not in p:
@@ -500,13 +525,7 @@ class Gallery:
     # -- albums --
 
     def create(self, id_: str, refs: list[str] = (), fields: dict | None = None, at: Where | None = None) -> list[str]:
-        new = slug(id_)
-        if new == 'all':
-            raise Problem('"all" is the address of the whole gallery; pick another album id')
-        if any(a['id'] == new for a in self.albums):
-            raise Problem(f'there is already an album {new!r}')
-        if new in self.ids:
-            raise Problem(f'{new!r} is already an image id; albums and images share addresses on the site')
+        new = check_album_id(id_, (a['id'] for a in self.albums), self.ids)
         album = {'id': new, 'title': id_ if id_ != new else new.replace('-', ' ').title(), 'items': self.pick(refs) if refs else [],
                  'created': now(), 'updated': now()}
         assign(album, fields or {})
