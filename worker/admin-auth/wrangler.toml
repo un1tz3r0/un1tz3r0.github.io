@@ -1,0 +1,10 @@
+# Deploy: npx wrangler deploy   (then: npx wrangler secret put CLIENT_SECRET)
+name = "admin-auth"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+CLIENT_ID = ""   # the GitHub App's client ID (public)
+# https://localhost:8443 lets `python3 localserver.py` test sign-in; drop it once the live site works.
+ALLOWED_ORIGINS = "https://un1tz3r0.github.io,https://localhost:8443"

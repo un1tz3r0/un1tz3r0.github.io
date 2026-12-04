@@ -93,29 +93,53 @@ command says so and the files stay written.
 ## Editing from the browser: admin/
 
 `admin/` is an editor that runs on the live site: compose posts, statuses, links and media for the activity log,
-edit or upload any file in the repo, then commit it all to `master` in one commit through the GitHub API. Nothing
-runs on a server. The GitHub token is committed to the repo as `admin/vault.json`, encrypted with a passphrase
-(PBKDF2-SHA256, 1,000,000 rounds by default, into AES-256-GCM), and the page decrypts it in memory with Web Crypto.
+edit or upload any file in the repo, then commit it all to `master` in one commit through the GitHub API. You sign in
+with GitHub. If you're already signed in to GitHub in that browser, it's one click on Authorize.
 
-```sh
-pip install 'cryptography>=42'           # or: pip install -e 'tools[admin]'
-sitekit vault seal --expires 2027-03-01  # prompts for the token and a passphrase (empty generates one), writes and commits admin/vault.json
-sitekit vault check                      # proves the passphrase opens it
-```
+Signing in goes through a GitHub App that can only write to this repository. A static page can't finish the sign-in
+alone, because GitHub's token endpoint needs the app's client secret and blocks browser calls (no CORS). So a small
+Cloudflare Worker, `worker/admin-auth/`, does that one step: it swaps the sign-in code, or later a refresh token,
+for a user token and passes it straight back to the page. It stores nothing.
 
-Or open `/admin/` before a vault exists and seal one in the page; it commits `vault.json` with the token you paste.
+- **Tokens:** a user token lasts 8 hours, and the page renews it quietly with a refresh token that lasts 6 months
+  and can be used only once. Both are kept in `localStorage` in that browser. Open tabs take turns renewing (Web
+  Locks), so they never spend the same refresh token twice.
+- **Scope:** a token can only do what the app's permissions and your own access both allow. Here that means
+  *Contents: read and write* on this repository and nothing else. Leave the app without *Workflows* permission, so
+  files under `.github/workflows/` can't be changed from the browser.
+- **Ending it:** *Session › Sign out* revokes the token in this browser. *Sign out everywhere* revokes the app's
+  authorization, which ends the session in every browser. Revoking the app in *GitHub › Settings › Applications*
+  does the same.
+- **Scripts:** the page's CSP allows only its own scripts (no inline ones), with Octokit bundled into the repo, and
+  connections only to `api.github.com` and the Worker. The token is safe only as long as no script you don't
+  control can run on the page.
+- **Commits are built on the branch as it is when you commit.** Feed entries are merged into that month's file as
+  it stands then, so the hourly pulse and the daily refresh never collide with them. If a file you edited by hand
+  changed on the branch after you opened it, the commit stops instead of overwriting the newer version.
 
-- **The vault is public.** Anyone can copy it and guess passphrases offline, with no lockout, so the passphrase is
-  the whole defence. Both sealers refuse anything under about 72 bits; the generated ones are 125.
-- **Keep the token small.** A fine-grained token for this repo only, *Contents: read and write*, with an expiry. Put
-  the expiry in the vault (`--expires`) and the page counts down to it.
-- **The token stays in the tab.** It is never written to storage, and the page locks after 30 idle minutes (staged
-  changes survive a lock). The page's CSP lets it talk only to `api.github.com`, and Octokit is vendored
-  (`admin/octokit-core.mjs`) rather than loaded from a CDN, so no third-party script can see the token.
-- **Commits build on the branch as it is at commit time.** Feed entries are merged into the month file as it stands
-  then, so the hourly pulse and the daily refresh never collide with them. A file you edited by hand that changed on the
-  branch since you opened it stops the commit, rather than overwriting the newer version.
-- To rotate the token or the passphrase, use the page's Vault tab, or `sitekit vault seal` again.
+### One-time setup
+
+1. **Register a GitHub App** at *GitHub › Settings › Developer settings › GitHub Apps › New GitHub App*:
+   - Homepage URL: `https://un1tz3r0.github.io/`
+   - Callback URLs: `https://un1tz3r0.github.io/admin/` and, for local testing, `https://localhost:8443/admin/`
+   - *Expire user authorization tokens*: on. *Request user authorization during installation*: off. *Device flow*: off.
+   - Webhook: untick *Active*.
+   - Repository permissions: *Contents: Read and write*. Leave everything else at *No access*.
+   - Where can it be installed: *Only on this account*.
+
+   Create it, then note the **Client ID** and the app's slug (the last part of its URL), and generate a **client secret**.
+2. **Install it**: from the app's page, choose *Install App*, then *Only select repositories*, then this repository.
+3. **Deploy the Worker**: put the Client ID in `worker/admin-auth/wrangler.toml`, then:
+   ```sh
+   cd worker/admin-auth
+   npx wrangler deploy                    # prints https://admin-auth.<you>.workers.dev
+   npx wrangler secret put CLIENT_SECRET  # paste the client secret
+   ```
+4. **Point the page at them**: in `admin/config.json` set `client_id`, `app` (the slug) and `auth` (the Worker
+   URL). In the CSP in `admin/index.html`, replace `admin-auth.your-subdomain.workers.dev` with the Worker's host.
+
+To test locally, run `python3 localserver.py` and open `https://localhost:8443/admin/`. The Worker allows that
+origin until you remove it from `ALLOWED_ORIGINS`.
 
 ## Importing old posts
 
