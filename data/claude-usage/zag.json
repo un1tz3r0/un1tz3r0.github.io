@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-04T07:57:37Z",
+ "generated": "2026-12-04T08:57:38Z",
  "machine": "zag",
  "publish": [
   "sessions",
@@ -303,13 +303,13 @@
   "2026-12-03": {
    "sessions": 4,
    "tokens": {
-    "in": 406,
-    "out": 264038,
-    "cache_read": 28220389,
-    "cache_write": 734299
+    "in": 410,
+    "out": 266168,
+    "cache_read": 28372544,
+    "cache_write": 735534
    },
    "models": {
-    "claude-opus-5-5": 264444
+    "claude-opus-5-5": 266578
    },
    "repos": {
     "un1tz3r0/un1tz3r0.github.io": {
@@ -319,6 +319,29 @@
       "out": 183925,
       "cache_read": 22777671,
       "cache_write": 501544
+     }
+    }
+   }
+  },
+  "2026-12-04": {
+   "sessions": 2,
+   "tokens": {
+    "in": 34,
+    "out": 14156,
+    "cache_read": 2514640,
+    "cache_write": 132927
+   },
+   "models": {
+    "claude-opus-5-5": 14190
+   },
+   "repos": {
+    "un1tz3r0/geo": {
+     "sessions": 1,
+     "tokens": {
+      "in": 10,
+      "out": 2399,
+      "cache_read": 573621,
+      "cache_write": 115254
      }
     }
    }
