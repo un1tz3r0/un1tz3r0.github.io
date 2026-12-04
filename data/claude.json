@@ -1,6 +1,142 @@
 {
- "generated": "2026-12-03T11:57:46Z",
+ "generated": "2026-12-04T09:30:04Z",
  "projects": {
+  "chan_01XRgXcSr2GQypjGJdvvDKr4": {
+   "repos": [
+    "un1tz3r0/vcvspools"
+   ],
+   "sessions": 2,
+   "commits": 82,
+   "first": "2026-11-26",
+   "last": "2026-12-04",
+   "prs": [
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 12,
+     "title": "Simpler slots, patterns and play view (2.19)",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/12",
+     "state": "open",
+     "created": "2026-12-04",
+     "commits": 1,
+     "files": 17,
+     "additions": 55,
+     "deletions": 170,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 11,
+     "title": "DESIGN §17 and TODO 2.19: simpler slots, patterns and play view",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/11",
+     "state": "merged",
+     "created": "2026-12-04",
+     "merged": "2026-12-04",
+     "commits": 1,
+     "files": 5,
+     "additions": 50,
+     "deletions": 0,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 10,
+     "title": "Docs, previews and legibility pass (2.18)",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/10",
+     "state": "merged",
+     "created": "2026-12-03",
+     "merged": "2026-12-03",
+     "commits": 2,
+     "files": 15,
+     "additions": 46,
+     "deletions": 26,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 9,
+     "title": "Spools v3: slice-pattern sequencer, pattern options and ratchets (2.14–2.17)",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/9",
+     "state": "merged",
+     "created": "2026-12-03",
+     "merged": "2026-12-03",
+     "commits": 24,
+     "files": 51,
+     "additions": 3863,
+     "deletions": 670,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 8,
+     "title": "Redesign proposal: DESIGN §15 and TODO 2.14–2.17",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/8",
+     "state": "merged",
+     "created": "2026-12-03",
+     "merged": "2026-12-03",
+     "commits": 3,
+     "files": 7,
+     "additions": 130,
+     "deletions": 1,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 5,
+     "title": "2.10–2.11: Per-slice sends and CV, resizable 40–120 HP panel",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/5",
+     "state": "merged",
+     "created": "2026-11-26",
+     "merged": "2026-11-30",
+     "commits": 3,
+     "files": 23,
+     "additions": 246,
+     "deletions": 38,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 4,
+     "title": "Milestones 2.7–2.8: Loop, Auto-loop and Stretch tails, SLICE page, performance, docs",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/4",
+     "state": "merged",
+     "created": "2026-11-26",
+     "merged": "2026-11-26",
+     "commits": 9,
+     "files": 43,
+     "additions": 2246,
+     "deletions": 85,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 3,
+     "title": "Milestones 2.1–2.6: import, playback, slicing, tone, loop mode, panel and display",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/3",
+     "state": "merged",
+     "created": "2026-11-26",
+     "merged": "2026-11-26",
+     "commits": 31,
+     "files": 104,
+     "additions": 39590,
+     "deletions": 68,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 2,
+     "title": "Planning docs + 2.1 Foundation and import",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/2",
+     "state": "merged",
+     "created": "2026-11-26",
+     "merged": "2026-11-26",
+     "commits": 4,
+     "files": 17,
+     "additions": 8317,
+     "deletions": 25,
+     "by": "un1tz3r0"
+    }
+   ]
+  },
   "chan_01FKDa5Rn5Hi2cYoGv1SCGAR": {
    "name": "un1tz3r0.github.io",
    "site": [
@@ -12,21 +148,8 @@
    "sessions": 6,
    "commits": 13,
    "first": "2026-10-21",
-   "last": "2026-12-02",
+   "last": "2026-11-28",
    "prs": [
-    {
-     "repo": "un1tz3r0/un1tz3r0.github.io",
-     "number": 25,
-     "title": "Admin: in-browser editor that commits through the GitHub API",
-     "url": "https://github.com/un1tz3r0/un1tz3r0.github.io/pull/25",
-     "state": "open",
-     "created": "2026-12-02",
-     "commits": 1,
-     "files": 6,
-     "additions": 1138,
-     "deletions": 1,
-     "by": "un1tz3r0"
-    },
     {
      "repo": "un1tz3r0/un1tz3r0.github.io",
      "number": 23,
@@ -162,76 +285,9 @@
      "created": "2026-10-21",
      "merged": "2026-10-28",
      "commits": 3,
-     "files": 582,
-     "additions": 12135,
-     "deletions": 274,
-     "by": "un1tz3r0"
-    }
-   ]
-  },
-  "chan_01XRgXcSr2GQypjGJdvvDKr4": {
-   "repos": [
-    "un1tz3r0/vcvspools"
-   ],
-   "sessions": 1,
-   "commits": 52,
-   "first": "2026-11-26",
-   "last": "2026-11-30",
-   "prs": [
-    {
-     "repo": "un1tz3r0/vcvspools",
-     "number": 5,
-     "title": "2.10–2.11: Per-slice sends and CV, resizable 40–120 HP panel",
-     "url": "https://github.com/un1tz3r0/vcvspools/pull/5",
-     "state": "merged",
-     "created": "2026-11-26",
-     "merged": "2026-11-30",
-     "commits": 3,
-     "files": 23,
-     "additions": 246,
-     "deletions": 38,
-     "by": "un1tz3r0"
-    },
-    {
-     "repo": "un1tz3r0/vcvspools",
-     "number": 4,
-     "title": "Milestones 2.7–2.8: Loop, Auto-loop and Stretch tails, SLICE page, performance, docs",
-     "url": "https://github.com/un1tz3r0/vcvspools/pull/4",
-     "state": "merged",
-     "created": "2026-11-26",
-     "merged": "2026-11-26",
-     "commits": 9,
-     "files": 43,
-     "additions": 2246,
-     "deletions": 85,
-     "by": "un1tz3r0"
-    },
-    {
-     "repo": "un1tz3r0/vcvspools",
-     "number": 3,
-     "title": "Milestones 2.1–2.6: import, playback, slicing, tone, loop mode, panel and display",
-     "url": "https://github.com/un1tz3r0/vcvspools/pull/3",
-     "state": "merged",
-     "created": "2026-11-26",
-     "merged": "2026-11-26",
-     "commits": 31,
-     "files": 104,
-     "additions": 39590,
-     "deletions": 68,
-     "by": "un1tz3r0"
-    },
-    {
-     "repo": "un1tz3r0/vcvspools",
-     "number": 2,
-     "title": "Planning docs + 2.1 Foundation and import",
-     "url": "https://github.com/un1tz3r0/vcvspools/pull/2",
-     "state": "merged",
-     "created": "2026-11-26",
-     "merged": "2026-11-26",
-     "commits": 4,
-     "files": 17,
-     "additions": 8317,
-     "deletions": 25,
+     "files": 0,
+     "additions": 0,
+     "deletions": 0,
      "by": "un1tz3r0"
     }
    ]
@@ -1007,6 +1063,18 @@
   "first": "2025-09-04",
   "last": "2026-12-02",
   "prs": [
+   {
+    "repo": "un1tz3r0/un1tz3r0.github.io",
+    "number": 25,
+    "title": "Admin: in-browser editor with GitHub sign-in",
+    "url": "https://github.com/un1tz3r0/un1tz3r0.github.io/pull/25",
+    "state": "open",
+    "created": "2026-12-02",
+    "commits": 3,
+    "files": 10,
+    "additions": 1432,
+    "deletions": 0
+   },
    {
     "repo": "un1tz3r0/un1tz3r0.github.io",
     "number": 24,
