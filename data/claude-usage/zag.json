@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-05T06:01:40Z",
+ "generated": "2026-12-05T07:01:41Z",
  "machine": "zag",
  "publish": [
   "sessions",
@@ -269,15 +269,15 @@
    }
   },
   "2026-12-02": {
-   "sessions": 3,
+   "sessions": 4,
    "tokens": {
-    "in": 146,
-    "out": 120875,
-    "cache_read": 7187758,
-    "cache_write": 349570
+    "in": 152,
+    "out": 123062,
+    "cache_read": 7263107,
+    "cache_write": 379347
    },
    "models": {
-    "claude-opus-5-5": 121021
+    "claude-opus-5-5": 123214
    },
    "repos": {
     "un1tz3r0/funnelcake": {
@@ -299,35 +299,35 @@
      }
     },
     "un1tz3r0/junxel.js": {
-     "sessions": 1,
+     "sessions": 2,
      "tokens": {
-      "in": 2,
-      "out": 537,
-      "cache_read": 23730,
-      "cache_write": 27889
+      "in": 8,
+      "out": 2724,
+      "cache_read": 99079,
+      "cache_write": 57666
      }
     }
    }
   },
   "2026-12-03": {
-   "sessions": 4,
+   "sessions": 5,
    "tokens": {
-    "in": 410,
-    "out": 266168,
-    "cache_read": 28372544,
-    "cache_write": 735534
+    "in": 508,
+    "out": 337573,
+    "cache_read": 33180355,
+    "cache_write": 916233
    },
    "models": {
-    "claude-opus-5-5": 266578
+    "claude-opus-5-5": 338081
    },
    "repos": {
     "un1tz3r0/junxel.js": {
-     "sessions": 1,
+     "sessions": 2,
      "tokens": {
-      "in": 98,
-      "out": 71405,
-      "cache_read": 4807811,
-      "cache_write": 180699
+      "in": 196,
+      "out": 142810,
+      "cache_read": 9615622,
+      "cache_write": 361398
      }
     },
     "un1tz3r0/un1tz3r0.github.io": {
@@ -342,15 +342,15 @@
    }
   },
   "2026-12-04": {
-   "sessions": 4,
+   "sessions": 5,
    "tokens": {
-    "in": 208,
-    "out": 107543,
-    "cache_read": 16377711,
-    "cache_write": 359832
+    "in": 249,
+    "out": 124854,
+    "cache_read": 19741029,
+    "cache_write": 578033
    },
    "models": {
-    "claude-opus-5-5": 107751
+    "claude-opus-5-5": 125103
    },
    "repos": {
     "un1tz3r0/geo": {
@@ -363,12 +363,12 @@
      }
     },
     "un1tz3r0/junxel.js": {
-     "sessions": 1,
+     "sessions": 2,
      "tokens": {
-      "in": 24,
-      "out": 11757,
-      "cache_read": 1941019,
-      "cache_write": 17673
+      "in": 65,
+      "out": 29068,
+      "cache_read": 5304337,
+      "cache_write": 235874
      }
     },
     "un1tz3r0/blenderlauncher": {
