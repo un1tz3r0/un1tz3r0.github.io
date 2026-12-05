@@ -229,12 +229,12 @@
    }
   },
   "2026-12-05": {
-   "active": 162,
+   "active": 213,
    "hours": [
     58,
     42,
     60,
-    2,
+    53,
     0,
     0,
     0,
@@ -257,15 +257,19 @@
     0
    ],
    "apps": {
-    "other": 162
+    "other": 213
    },
    "projects": {
     "blenderlauncher": {
-     "minutes": 10,
-     "files": 8,
+     "minutes": 20,
+     "files": 51,
      "ext": {
+      "other": 11,
+      ".md": 6,
       ".txt": 5,
-      "other": 3
+      ".json": 5,
+      ".2180268": 5,
+      ".log": 3
      }
     }
    }
