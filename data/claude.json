@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-04T11:53:33Z",
+ "generated": "2026-12-05T09:26:22Z",
  "projects": {
   "chan_01XRgXcSr2GQypjGJdvvDKr4": {
    "repos": [
@@ -15,8 +15,9 @@
      "number": 12,
      "title": "Simpler slots, patterns and play view (2.19)",
      "url": "https://github.com/un1tz3r0/vcvspools/pull/12",
-     "state": "open",
+     "state": "merged",
      "created": "2026-12-04",
+     "merged": "2026-12-04",
      "commits": 7,
      "files": 25,
      "additions": 376,
@@ -1061,8 +1062,21 @@
   "sessions": 27,
   "commits": 69,
   "first": "2025-09-04",
-  "last": "2026-12-02",
+  "last": "2026-12-04",
   "prs": [
+   {
+    "repo": "un1tz3r0/blenderlauncher",
+    "number": 13,
+    "title": "Open .blend files with Blender Launcher, add one-step installer",
+    "url": "https://github.com/un1tz3r0/blenderlauncher/pull/13",
+    "state": "merged",
+    "created": "2026-12-04",
+    "merged": "2026-12-04",
+    "commits": 4,
+    "files": 16,
+    "additions": 986,
+    "deletions": 44
+   },
    {
     "repo": "un1tz3r0/un1tz3r0.github.io",
     "number": 25,
