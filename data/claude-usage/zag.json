@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-06T22:16:29Z",
+ "generated": "2026-12-06T23:16:30Z",
  "machine": "zag",
  "publish": [
   "sessions",
@@ -408,13 +408,13 @@
   "2026-12-06": {
    "sessions": 3,
    "tokens": {
-    "in": 80,
-    "out": 27335,
-    "cache_read": 3452077,
-    "cache_write": 396851
+    "in": 150,
+    "out": 66942,
+    "cache_read": 7458422,
+    "cache_write": 516359
    },
    "models": {
-    "claude-opus-5-5": 27415
+    "claude-opus-5-5": 67092
    },
    "repos": {
     "un1tz3r0/junxel.js": {
