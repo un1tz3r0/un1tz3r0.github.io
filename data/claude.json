@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-05T12:13:39Z",
+ "generated": "2026-12-06T09:26:29Z",
  "projects": {
   "chan_01XRgXcSr2GQypjGJdvvDKr4": {
    "repos": [
@@ -1048,6 +1048,7 @@
    "un1tz3r0/controlnetvideo",
    "un1tz3r0/diffusers",
    "un1tz3r0/geo",
+   "un1tz3r0/junxel.js",
    "un1tz3r0/oeisrlvr",
    "un1tz3r0/raspi-tools",
    "un1tz3r0/systemd-crypt-automount",
@@ -1059,11 +1060,23 @@
    "un1tz3r0/vfbd3",
    "un1tz3r0/video-overlay-animation-studio"
   ],
-  "sessions": 27,
-  "commits": 69,
+  "sessions": 28,
+  "commits": 70,
   "first": "2025-09-04",
-  "last": "2026-12-04",
+  "last": "2026-12-05",
   "prs": [
+   {
+    "repo": "un1tz3r0/junxel.js",
+    "number": 1,
+    "title": "M1 (1/5): core math — Vec2, AABB, Mat2D, Poly",
+    "url": "https://github.com/un1tz3r0/junxel.js/pull/1",
+    "state": "open",
+    "created": "2026-12-05",
+    "commits": 1,
+    "files": 16,
+    "additions": 1883,
+    "deletions": 4
+   },
    {
     "repo": "un1tz3r0/blenderlauncher",
     "number": 13,
