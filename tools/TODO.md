@@ -20,3 +20,16 @@ Bugs and gaps found so far. The plan behind them is the first item of [ROADMAP.m
   has already confirmed its start, or the previous one it rolls back to, can still fail forever.
 - Past incidents on other machines, each a service restarting thousands of times a second and filling the root fs with
   journal entries: a bad key in a config file, and a bad D-Bus parameter. Add a test for each.
+
+## Updates
+
+- **A release signed by a newly added key gets blocked for good.** Each machine fills `allowed_signers` from the GitHub
+  account's signing keys only at install (when the file is missing, with `--trust-github`, or through `setup.sh`), and
+  the updater never refreshes it. A tag signed with a key added to GitHub after that is marked bad in
+  `~/.local/share/sitekit/bad` and never tried again, even once the machine trusts the key. On 2026-11-30 zig's
+  `id_ed25519` was added as a second signing key, so a release tagged on zig would be blocked on every other machine.
+  Before refusing a tag as untrusted, re-read the account's signing keys. Record an untrusted tag as retryable, not
+  bad, and keep `bad` for releases that fail their check or don't start.
+- **A refused release isn't reported.** zig stayed on pulse-v1.0.1 from 2026-11-16 to 2026-11-30 while 1.1.0–1.1.4
+  were refused, because the key that signed them wasn't in `allowed_signers`. `sitekitctl verify` should flag a newer
+  release that was refused, and say why.
