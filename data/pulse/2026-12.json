@@ -375,80 +375,20 @@
     28
    ],
    "apps": {
-    "other": 1033,
-    "browser": 6
+    "other": 1033
    },
-   "projects": {
-    "un1tz3r0.github.io": {
-     "minutes": 1,
-     "files": 40,
-     "ext": {
-      ".json": 15,
-      ".webp": 14,
-      ".py": 8,
-      ".md": 2,
-      ".svg": 1
-     },
-     "claude": {
-      "conversations": 1,
-      "prompts": 3,
-      "minutes": 1,
-      "tokens": 108575
-     }
-    }
-   },
-   "web": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    6,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "claude": {
-    "code": {
-     "conversations": 1,
-     "prompts": 3,
-     "minutes": 1,
-     "tokens": 108575
-    },
-    "items": [
-     {
-      "source": "code",
-      "title": "Data directory conflicts",
-      "project": "un1tz3r0.github.io"
-     }
-    ]
-   }
+   "projects": {}
   },
   "2026-12-08": {
-   "active": 210,
+   "active": 252,
    "hours": [
     59,
     35,
     14,
     59,
     27,
-    16,
-    0,
+    26,
+    32,
     0,
     0,
     0,
@@ -468,7 +408,7 @@
     0
    ],
    "apps": {
-    "other": 210
+    "other": 252
    },
    "projects": {}
   }
