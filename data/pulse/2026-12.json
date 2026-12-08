@@ -441,15 +441,15 @@
    }
   },
   "2026-12-08": {
-   "active": 252,
+   "active": 7,
    "hours": [
-    59,
-    35,
-    14,
-    59,
-    27,
-    26,
-    32,
+    0,
+    0,
+    0,
+    1,
+    6,
+    0,
+    0,
     0,
     0,
     0,
@@ -469,9 +469,59 @@
     0
    ],
    "apps": {
+    "browser": 7,
     "other": 252
    },
-   "projects": {}
+   "projects": {
+    "un1tz3r0.github.io": {
+     "minutes": 0,
+     "claude": {
+      "conversations": 1,
+      "prompts": 1,
+      "minutes": 5
+     }
+    }
+   },
+   "web": [
+    0,
+    0,
+    0,
+    1,
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "claude": {
+    "code": {
+     "conversations": 1,
+     "prompts": 1,
+     "minutes": 5
+    },
+    "items": [
+     {
+      "source": "code",
+      "title": "Uncommitted work and upstream conflicts",
+      "project": "un1tz3r0.github.io"
+     }
+    ]
+   }
   }
  },
  "tz": "-08:00"
