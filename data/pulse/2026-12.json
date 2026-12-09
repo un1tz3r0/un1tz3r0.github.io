@@ -347,101 +347,40 @@
    ]
   },
   "2026-12-07": {
-   "active": 37,
+   "active": 1033,
    "hours": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    6,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    15,
-    16
+    13,
+    5,
+    42,
+    20,
+    19,
+    45,
+    60,
+    43,
+    55,
+    60,
+    58,
+    60,
+    60,
+    55,
+    60,
+    38,
+    19,
+    60,
+    37,
+    44,
+    56,
+    56,
+    40,
+    28
    ],
    "apps": {
-    "other": 27,
-    "browser": 10
+    "other": 1033
    },
-   "projects": {
-    "un1tz3r0.github.io": {
-     "minutes": 10,
-     "files": 42,
-     "ext": {
-      ".json": 15,
-      ".webp": 14,
-      ".py": 8,
-      ".md": 2,
-      ".svg": 1,
-      ".b7c746d04903": 1
-     },
-     "claude": {
-      "conversations": 1,
-      "prompts": 6,
-      "minutes": 10,
-      "tokens": 120527
-     }
-    }
-   },
-   "web": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    6,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    4
-   ],
-   "claude": {
-    "code": {
-     "conversations": 1,
-     "prompts": 6,
-     "minutes": 10,
-     "tokens": 120527
-    },
-    "items": [
-     {
-      "source": "code",
-      "title": "Data directory conflicts",
-      "project": "un1tz3r0.github.io"
-     }
-    ]
-   }
+   "projects": {}
   },
   "2026-12-08": {
-   "active": 374,
+   "active": 411,
    "hours": [
     59,
     35,
@@ -453,75 +392,25 @@
     57,
     11,
     45,
+    13,
+    24,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
     2,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
     0,
     0,
     0,
     0
    ],
    "apps": {
-    "browser": 10,
-    "other": 374
+    "other": 411
    },
-   "projects": {
-    "un1tz3r0.github.io": {
-     "minutes": 0,
-     "claude": {
-      "conversations": 1,
-      "prompts": 1,
-      "minutes": 5
-     }
-    }
-   },
-   "web": [
-    0,
-    0,
-    0,
-    1,
-    6,
-    3,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "claude": {
-    "code": {
-     "conversations": 1,
-     "prompts": 1,
-     "minutes": 5
-    },
-    "items": [
-     {
-      "source": "code",
-      "title": "Uncommitted work and upstream conflicts",
-      "project": "un1tz3r0.github.io"
-     }
-    ]
-   }
+   "projects": {}
   }
  },
  "tz": "-08:00"
