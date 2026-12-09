@@ -469,65 +469,15 @@
     21
    ],
    "apps": {
-    "browser": 41,
     "other": 535
    },
-   "projects": {
-    "un1tz3r0.github.io": {
-     "minutes": 0,
-     "claude": {
-      "conversations": 1,
-      "prompts": 1,
-      "minutes": 5
-     }
-    }
-   },
-   "web": [
-    0,
-    0,
-    0,
-    1,
-    6,
-    3,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    5,
-    0,
-    4,
-    0,
-    0,
-    0,
-    0,
-    4,
-    0,
-    0,
-    15,
-    3
-   ],
-   "claude": {
-    "code": {
-     "conversations": 1,
-     "prompts": 1,
-     "minutes": 5
-    },
-    "items": [
-     {
-      "source": "code",
-      "title": "Uncommitted work and upstream conflicts",
-      "project": "un1tz3r0.github.io"
-     }
-    ]
-   }
+   "projects": {}
   },
   "2026-12-09": {
-   "active": 9,
+   "active": 66,
    "hours": [
-    9,
-    0,
+    55,
+    11,
     0,
     0,
     0,
@@ -552,7 +502,7 @@
     0
    ],
    "apps": {
-    "other": 9
+    "other": 66
    },
    "projects": {}
   }
