@@ -1,26 +1,27 @@
 {
- "generated": "2026-12-11T09:32:39Z",
+ "generated": "2026-12-11T12:17:11Z",
  "projects": {
   "chan_01XRgXcSr2GQypjGJdvvDKr4": {
    "repos": [
     "un1tz3r0/vcvspools"
    ],
-   "sessions": 2,
-   "commits": 88,
+   "sessions": 3,
+   "commits": 107,
    "first": "2026-11-26",
    "last": "2026-12-11",
    "prs": [
     {
      "repo": "un1tz3r0/vcvspools",
      "number": 13,
-     "title": "DESIGN §18: Spindles single-loop player (sign-off)",
+     "title": "Spindles: new single-loop player module (2.20–2.24)",
      "url": "https://github.com/un1tz3r0/vcvspools/pull/13",
-     "state": "open",
+     "state": "merged",
      "created": "2026-12-11",
-     "commits": 1,
-     "files": 5,
-     "additions": 151,
-     "deletions": 0,
+     "merged": "2026-12-11",
+     "commits": 19,
+     "files": 61,
+     "additions": 5136,
+     "deletions": 10,
      "by": "un1tz3r0"
     },
     {
@@ -299,9 +300,9 @@
      "created": "2026-10-21",
      "merged": "2026-10-28",
      "commits": 3,
-     "files": 582,
-     "additions": 12135,
-     "deletions": 274,
+     "files": 0,
+     "additions": 0,
+     "deletions": 0,
      "by": "un1tz3r0"
     }
    ]
@@ -1070,14 +1071,13 @@
    "un1tz3r0/vcvmapper",
    "un1tz3r0/vcvopxyz",
    "un1tz3r0/vcvplugin-installer",
-   "un1tz3r0/vcvspools",
    "un1tz3r0/vfbd3",
    "un1tz3r0/video-overlay-animation-studio"
   ],
-  "sessions": 29,
-  "commits": 71,
+  "sessions": 28,
+  "commits": 70,
   "first": "2025-09-04",
-  "last": "2026-12-11",
+  "last": "2026-12-05",
   "prs": [
    {
     "repo": "un1tz3r0/junxel.js",
