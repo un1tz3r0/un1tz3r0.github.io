@@ -657,7 +657,7 @@
    }
   },
   "2026-12-11": {
-   "active": 216,
+   "active": 276,
    "hours": [
     48,
     59,
@@ -668,8 +668,8 @@
     0,
     0,
     46,
+    60,
     33,
-    0,
     0,
     0,
     0,
@@ -685,8 +685,8 @@
     0
    ],
    "apps": {
-    "other": 110,
-    "browser": 106
+    "browser": 166,
+    "other": 110
    },
    "projects": {
     "vcvopxyz": {
@@ -694,6 +694,24 @@
      "files": 1,
      "ext": {
       ".vcv": 1
+     }
+    },
+    "vfbd3": {
+     "minutes": 24,
+     "files": 22,
+     "ext": {
+      ".py": 11,
+      "other": 3,
+      ".md": 1,
+      ".png": 1,
+      ".ipynb": 1,
+      ".toml": 1
+     },
+     "claude": {
+      "conversations": 1,
+      "prompts": 5,
+      "minutes": 26,
+      "tokens": 185446
      }
     }
    },
@@ -710,8 +728,8 @@
     0,
     0,
     46,
+    60,
     33,
-    0,
     0,
     0,
     0,
@@ -728,11 +746,18 @@
    ],
    "claude": {
     "code": {
-     "conversations": 2,
-     "prompts": 3,
-     "minutes": 18,
-     "tokens": 75254
-    }
+     "conversations": 3,
+     "prompts": 10,
+     "minutes": 66,
+     "tokens": 318580
+    },
+    "items": [
+     {
+      "source": "code",
+      "title": "Correspondence map and attention resolution mismatch",
+      "project": "vfbd3"
+     }
+    ]
    }
   }
  },
