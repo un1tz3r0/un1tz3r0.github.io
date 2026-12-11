@@ -657,7 +657,7 @@
    }
   },
   "2026-12-11": {
-   "active": 276,
+   "active": 332,
    "hours": [
     48,
     59,
@@ -669,8 +669,8 @@
     0,
     46,
     60,
-    33,
-    0,
+    57,
+    32,
     0,
     0,
     0,
@@ -685,8 +685,8 @@
     0
    ],
    "apps": {
-    "browser": 166,
-    "other": 110
+    "browser": 169,
+    "other": 163
    },
    "projects": {
     "vcvopxyz": {
@@ -697,10 +697,10 @@
      }
     },
     "vfbd3": {
-     "minutes": 24,
-     "files": 22,
+     "minutes": 37,
+     "files": 24,
      "ext": {
-      ".py": 11,
+      ".py": 13,
       "other": 3,
       ".md": 1,
       ".png": 1,
@@ -710,8 +710,8 @@
      "claude": {
       "conversations": 1,
       "prompts": 5,
-      "minutes": 26,
-      "tokens": 185446
+      "minutes": 40,
+      "tokens": 312593
      }
     }
    },
@@ -729,7 +729,7 @@
     0,
     46,
     60,
-    33,
+    36,
     0,
     0,
     0,
@@ -747,9 +747,9 @@
    "claude": {
     "code": {
      "conversations": 3,
-     "prompts": 10,
-     "minutes": 66,
-     "tokens": 318580
+     "prompts": 15,
+     "minutes": 101,
+     "tokens": 595944
     },
     "items": [
      {
