@@ -657,7 +657,7 @@
    }
   },
   "2026-12-11": {
-   "active": 156,
+   "active": 216,
    "hours": [
     48,
     59,
@@ -667,8 +667,8 @@
     13,
     0,
     0,
-    19,
-    0,
+    46,
+    33,
     0,
     0,
     0,
@@ -686,7 +686,7 @@
    ],
    "apps": {
     "other": 110,
-    "browser": 46
+    "browser": 106
    },
    "projects": {
     "vcvopxyz": {
@@ -709,8 +709,8 @@
     6,
     0,
     0,
-    19,
-    0,
+    46,
+    33,
     0,
     0,
     0,
@@ -729,9 +729,9 @@
    "claude": {
     "code": {
      "conversations": 2,
-     "prompts": 2,
-     "minutes": 7,
-     "tokens": 35356
+     "prompts": 3,
+     "minutes": 18,
+     "tokens": 75254
     }
    }
   }
