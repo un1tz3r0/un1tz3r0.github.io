@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-11T09:32:16Z",
+ "generated": "2026-12-11T10:32:16Z",
  "machine": "zig",
  "publish": [
   "sessions",
@@ -312,6 +312,18 @@
       "cache_write": 113491
      }
     }
+   }
+  },
+  "2026-12-11": {
+   "sessions": 1,
+   "tokens": {
+    "in": 18,
+    "out": 2961,
+    "cache_read": 353673,
+    "cache_write": 32377
+   },
+   "models": {
+    "claude-opus-5-5": 2979
    }
   }
  }
