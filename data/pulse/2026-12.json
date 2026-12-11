@@ -657,10 +657,10 @@
    }
   },
   "2026-12-11": {
-   "active": 21,
+   "active": 80,
    "hours": [
-    21,
-    0,
+    48,
+    32,
     0,
     0,
     0,
@@ -685,13 +685,24 @@
     0
    ],
    "apps": {
-    "other": 13,
-    "browser": 8
+    "other": 64,
+    "browser": 16
    },
-   "projects": {},
+   "projects": {
+    "vcvopxyz": {
+     "minutes": 10,
+     "files": 1,
+     "ext": {
+      ".vcv": 1
+     }
+    }
+   },
+   "sites": {
+    "video": 3
+   },
    "web": [
-    8,
-    0,
+    13,
+    3,
     0,
     0,
     0,
