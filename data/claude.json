@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10T12:26:10Z",
+ "generated": "2026-12-11T09:32:39Z",
  "projects": {
   "chan_01XRgXcSr2GQypjGJdvvDKr4": {
    "repos": [
@@ -8,8 +8,21 @@
    "sessions": 2,
    "commits": 88,
    "first": "2026-11-26",
-   "last": "2026-12-04",
+   "last": "2026-12-11",
    "prs": [
+    {
+     "repo": "un1tz3r0/vcvspools",
+     "number": 13,
+     "title": "DESIGN §18: Spindles single-loop player (sign-off)",
+     "url": "https://github.com/un1tz3r0/vcvspools/pull/13",
+     "state": "open",
+     "created": "2026-12-11",
+     "commits": 1,
+     "files": 5,
+     "additions": 151,
+     "deletions": 0,
+     "by": "un1tz3r0"
+    },
     {
      "repo": "un1tz3r0/vcvspools",
      "number": 12,
@@ -1057,13 +1070,14 @@
    "un1tz3r0/vcvmapper",
    "un1tz3r0/vcvopxyz",
    "un1tz3r0/vcvplugin-installer",
+   "un1tz3r0/vcvspools",
    "un1tz3r0/vfbd3",
    "un1tz3r0/video-overlay-animation-studio"
   ],
-  "sessions": 28,
-  "commits": 70,
+  "sessions": 29,
+  "commits": 71,
   "first": "2025-09-04",
-  "last": "2026-12-05",
+  "last": "2026-12-11",
   "prs": [
    {
     "repo": "un1tz3r0/junxel.js",
