@@ -583,81 +583,53 @@
    ]
   },
   "2026-12-10": {
-   "active": 157,
+   "active": 1006,
    "hours": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    48,
+    51,
+    60,
+    58,
+    55,
+    55,
+    55,
+    59,
+    54,
+    46,
+    49,
+    33,
+    28,
+    56,
+    54,
+    50,
+    1,
     30,
-    0,
-    20,
-    27,
+    50,
+    41,
     12,
-    3,
-    6,
-    11
+    20,
+    58,
+    22,
+    9
    ],
    "apps": {
-    "browser": 146,
-    "other": 11
+    "other": 1006
    },
-   "projects": {},
-   "sites": {
-    "ai": 20
-   },
-   "web": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    48,
-    30,
-    0,
-    20,
-    27,
-    1,
-    3,
-    6,
-    11
-   ],
-   "claude": {
-    "web": {
-     "conversations": 1
-    },
-    "items": [
-     {
-      "source": "web",
-      "title": "claude.ai"
+   "projects": {
+    "un1tz3r0.github.io": {
+     "minutes": 10,
+     "files": 32,
+     "ext": {
+      ".md": 11,
+      ".521791": 5,
+      "other": 4,
+      ".json": 2,
+      ".log": 2,
+      ".pid": 1
      }
-    ]
+    }
    }
   },
   "2026-12-11": {
-   "active": 336,
+   "active": 394,
    "hours": [
     13,
     0,
@@ -677,87 +649,29 @@
     0,
     0,
     42,
+    58,
     1,
-    0,
     0,
     0,
     0,
     0
    ],
    "apps": {
-    "other": 336,
-    "browser": 198
+    "other": 394
    },
    "projects": {
-    "vcvopxyz": {
-     "minutes": 10,
-     "files": 1,
+    "un1tz3r0.github.io": {
+     "minutes": 20,
+     "files": 22,
      "ext": {
-      ".vcv": 1
-     }
-    },
-    "vfbd3": {
-     "minutes": 37,
-     "files": 24,
-     "ext": {
-      ".py": 13,
-      "other": 3,
-      ".md": 1,
-      ".png": 1,
-      ".ipynb": 1,
-      ".toml": 1
-     },
-     "claude": {
-      "conversations": 1,
-      "prompts": 6,
-      "minutes": 45,
-      "tokens": 312593
+      "other": 8,
+      ".1870579": 5,
+      ".json": 3,
+      ".log": 2,
+      ".a447c1a0-6dd9-4ee5-a1ec-05c7f95b920f": 2,
+      ".bfcd5e41-ddb4-4b74-aa9d-45d3f847b077": 1
      }
     }
-   },
-   "sites": {
-    "video": 8
-   },
-   "web": [
-    13,
-    8,
-    0,
-    0,
-    0,
-    6,
-    0,
-    0,
-    46,
-    60,
-    36,
-    0,
-    0,
-    0,
-    3,
-    9,
-    7,
-    10,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "claude": {
-    "code": {
-     "conversations": 4,
-     "prompts": 18,
-     "minutes": 111,
-     "tokens": 636394
-    },
-    "items": [
-     {
-      "source": "code",
-      "title": "Correspondence map and attention resolution mismatch",
-      "project": "vfbd3"
-     }
-    ]
    }
   }
  },
