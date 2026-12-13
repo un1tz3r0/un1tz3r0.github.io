@@ -789,66 +789,28 @@
     0
    ],
    "apps": {
-    "browser": 62,
     "other": 1059
    },
    "projects": {
-    "vfbd3": {
-     "minutes": 0,
-     "claude": {
-      "conversations": 1,
-      "prompts": 1,
-      "tokens": 40174
+    "un1tz3r0.github.io": {
+     "minutes": 26,
+     "files": 58,
+     "ext": {
+      "other": 12,
+      ".log": 9,
+      ".json": 8,
+      ".1774862": 5,
+      ".16a40dea-d577-40d9-b262-0f827b081257": 3,
+      ".md": 2
      }
     }
-   },
-   "web": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    7,
-    8,
-    6,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    2,
-    15,
-    0,
-    9,
-    0,
-    15,
-    0,
-    0,
-    0,
-    0
-   ],
-   "claude": {
-    "code": {
-     "conversations": 3,
-     "prompts": 3,
-     "minutes": 83,
-     "tokens": 1400909
-    },
-    "items": [
-     {
-      "source": "code",
-      "title": "Correspondence map and attention resolution mismatch",
-      "project": "vfbd3"
-     }
-    ]
    }
   },
   "2026-12-13": {
-   "active": 1,
+   "active": 41,
    "hours": [
-    1,
-    0,
+    8,
+    33,
     0,
     0,
     0,
@@ -873,7 +835,7 @@
     0
    ],
    "apps": {
-    "other": 1
+    "other": 41
    },
    "projects": {}
   }
