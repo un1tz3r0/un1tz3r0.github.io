@@ -867,13 +867,13 @@
    ]
   },
   "2026-12-14": {
-   "active": 8,
+   "active": 14,
    "hours": [
-    8,
     0,
     0,
     0,
     0,
+    14,
     0,
     0,
     0,
@@ -895,9 +895,17 @@
     0
    ],
    "apps": {
-    "other": 8
+    "other": 14
    },
-   "projects": {}
+   "projects": {},
+   "claude": {
+    "code": {
+     "conversations": 1,
+     "prompts": 1,
+     "minutes": 5,
+     "tokens": 49243
+    }
+   }
   }
  },
  "tz": "-08:00"
