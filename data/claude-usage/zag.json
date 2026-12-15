@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-15T00:50:36Z",
+ "generated": "2026-12-15T01:06:06Z",
  "machine": "zag",
  "publish": [
   "sessions",
@@ -532,6 +532,18 @@
       "cache_write": 341874
      }
     }
+   }
+  },
+  "2026-12-14": {
+   "sessions": 1,
+   "tokens": {
+    "in": 34,
+    "out": 8437,
+    "cache_read": 911355,
+    "cache_write": 57103
+   },
+   "models": {
+    "claude-haiku-5-5": 8471
    }
   }
  }
