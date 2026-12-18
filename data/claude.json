@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17T09:27:30Z",
+ "generated": "2026-12-18T09:26:59Z",
  "projects": {
   "chan_01XRgXcSr2GQypjGJdvvDKr4": {
    "repos": [
@@ -300,9 +300,9 @@
      "created": "2026-10-21",
      "merged": "2026-10-28",
      "commits": 3,
-     "files": 582,
-     "additions": 12135,
-     "deletions": 274,
+     "files": 0,
+     "additions": 0,
+     "deletions": 0,
      "by": "un1tz3r0"
     }
    ]
@@ -1077,15 +1077,29 @@
   "sessions": 28,
   "commits": 70,
   "first": "2025-09-04",
-  "last": "2026-12-13",
+  "last": "2026-12-18",
   "prs": [
+   {
+    "repo": "un1tz3r0/vfbd3",
+    "number": 5,
+    "title": "Add script to encode unfinished runs and mount the Drive folder",
+    "url": "https://github.com/un1tz3r0/vfbd3/pull/5",
+    "state": "merged",
+    "created": "2026-12-18",
+    "merged": "2026-12-18",
+    "commits": 1,
+    "files": 2,
+    "additions": 317,
+    "deletions": 0
+   },
    {
     "repo": "un1tz3r0/junxel.js",
     "number": 3,
     "title": "M1 (3/5): Pool, EventBus, Rng, Config, log",
     "url": "https://github.com/un1tz3r0/junxel.js/pull/3",
-    "state": "open",
+    "state": "merged",
     "created": "2026-12-13",
+    "merged": "2026-12-17",
     "commits": 1,
     "files": 15,
     "additions": 1262,
@@ -1109,8 +1123,9 @@
     "number": 4,
     "title": "Stop cleanly on interrupt, splice mp4 segments, resume exactly",
     "url": "https://github.com/un1tz3r0/vfbd3/pull/4",
-    "state": "open",
+    "state": "merged",
     "created": "2026-12-12",
+    "merged": "2026-12-18",
     "commits": 1,
     "files": 8,
     "additions": 549,
