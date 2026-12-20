@@ -31,7 +31,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from .common import load_toml, slug  # noqa: E402
 from .gallery import DATE, IMAGE_NOTES, SHOWN, file_sha  # noqa: E402
-from .gallery_session import (SYSTEM, Conflict, Session, known_fields, last_album, media_files, pref,  # noqa: E402
+from .gallery_session import (SYSTEM, Conflict, Session, SiteFiles, known_fields, last_album, media_files, pref,  # noqa: E402
                               remember, set_pref, thumbnail)
 from .listing import Problem  # noqa: E402
 from .pulse_ctl import ICONS  # noqa: E402
@@ -82,9 +82,11 @@ def spawn(coro, on_error: Callable[[BaseException], None] | None = None) -> asyn
 # ---- pictures ----
 
 class Images:
-    """Textures for tiles, made off the main thread: site posters as they are, local files from a cached thumbnail."""
+    """Textures for tiles, made off the main thread: site posters as they are (from git when the checkout lacks them),
+    local files from a cached thumbnail."""
 
-    def __init__(self):
+    def __init__(self, files: SiteFiles | None = None):
+        self.files = files
         self.cache: dict[str, Gdk.Texture | None] = {}
         self.gate: asyncio.Semaphore | None = None
 
@@ -94,7 +96,11 @@ class Images:
             self.gate = self.gate or asyncio.Semaphore(6)
             async with self.gate:
                 if key not in self.cache:
-                    self.cache[key] = await load_texture(await thumbnail(path) if local else path)
+                    if local:
+                        path = await thumbnail(path)
+                    elif self.files:
+                        path = await self.files.get(path)
+                    self.cache[key] = await load_texture(path)
         return self.cache[key]
 
     def show(self, picture: Poster, path: Path | None, local: bool) -> None:
@@ -886,7 +892,15 @@ class Viewer(Gtk.Overlay):
             self.stream.pause()
             self.video.set_media_stream(None)
             self.stream = None
-        if path is None or not path.exists():
+        if path is not None and not path.exists():
+            self.stack.set_visible_child_name('empty')
+
+            async def find():       # a site file the sparse checkout lacks: show it once git has it
+                got = await self.win.session.files.get(path)
+                if got and self.shown == path:
+                    self.show(got, item, info)
+            spawn(find())
+        elif path is None:
             self.stack.set_visible_child_name('empty')
         elif path.suffix.lower() in VIDEO:
             self.stream = Gtk.MediaFile.new_for_filename(str(path))
@@ -911,7 +925,10 @@ class Viewer(Gtk.Overlay):
 class EditorWindow(Adw.ApplicationWindow):
     def __init__(self, app: Adw.Application, site: Path, media: dict):
         super().__init__(application=app, default_width=1500, default_height=950)
-        self.session, self.images, self.album, self.busy = Session(site, media), Images(), None, False
+        self.session, self.album, self.busy = Session(site, media), None, False
+        self.images = Images(self.session.files)
+        # every poster in one fetch when the checkout lacks them (pulse's is data/ only), before the tiles ask one by one
+        spawn(self.session.files.prefetch([i['poster'] for i in self.session.g.items if i.get('poster')]))
         self.title = Adw.WindowTitle(title='Gallery')
         header = Adw.HeaderBar(title_widget=self.title)
         self.save_button = Gtk.Button(label='Save', action_name='win.save', tooltip_text='Encode queued files, write and commit (Ctrl+S)')
@@ -1338,7 +1355,10 @@ class SendWindow(Adw.ApplicationWindow):
     def __init__(self, app: App, site: Path, media: dict, files: list[Path]):
         super().__init__(application=app, title='Send to Gallery', default_width=620, default_height=720)
         self.app, self.site, self.media, self.files = app, site, media, files
-        self.session, self.images = Session(site, media), Images()
+        self.session = Session(site, media)
+        self.images = Images(self.session.files)
+        covers = [self.session.item(a['items'][0]) or {} for a in self.session.albums if a['items']]
+        spawn(self.session.files.prefetch([c['poster'] for c in covers if c.get('poster')]))
         self.nav = Adw.NavigationView()
         self.toasts = Adw.ToastOverlay(child=self.nav)
         self.set_content(self.toasts)

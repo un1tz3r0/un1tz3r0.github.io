@@ -162,3 +162,27 @@ def test_media_files_and_prefs(tmp_path, monkeypatch):
     S.remember('trip')
     S.set_pref('view', 'rows')
     assert S.last_album() == 'trip' and S.pref('view') == 'rows'
+
+
+def test_site_files_come_from_git_in_a_sparse_blobless_checkout(site, tmp_path):
+    """Pulse's checkout is data/ only and blobless: posters and images are fetched (in one batch) and cached."""
+    def git(*a, cwd=None):
+        subprocess.run(['git', *a], check=True, cwd=cwd, capture_output=True)
+    (site / 'gallery' / 'p1.thumb.webp').write_bytes(b'\x00poster\nbytes\x00')
+    git('-C', str(site), 'commit', '-qam', 'binary poster')
+    for k, v in (('uploadpack.allowFilter', 'true'), ('uploadpack.allowAnySHA1InWant', 'true')):
+        git('-C', str(site), 'config', k, v)
+    sparse = tmp_path / 'pulse-site'
+    git('clone', '-q', '--filter=blob:none', '--sparse', f'file://{site}', str(sparse))
+    git('-C', str(sparse), 'sparse-checkout', 'set', 'data')
+    assert not (sparse / 'gallery').exists()
+
+    files = S.SiteFiles(sparse, tmp_path / 'blobs')
+    asyncio.run(files.prefetch(['gallery/p1.thumb.webp', 'gallery/p2.thumb.webp', 'gallery/nope.webp']))
+    assert len(list((tmp_path / 'blobs').iterdir())) == 2
+    got = asyncio.run(files.get(sparse / 'gallery' / 'p1.thumb.webp'))
+    assert got.read_bytes() == b'\x00poster\nbytes\x00' and got.suffix == '.webp'
+    assert asyncio.run(files.get(sparse / 'gallery' / 'p3.webp')).read_text() == 'x'      # fetched on its own
+    assert asyncio.run(files.get(sparse / 'gallery' / 'nope.webp')) is None
+    assert asyncio.run(files.get(sparse / 'data' / 'gallery.json')) == sparse / 'data' / 'gallery.json'
+    assert not (sparse / 'gallery').exists()                                                # the checkout stays sparse

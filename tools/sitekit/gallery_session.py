@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import shutil
 from collections.abc import Callable, Iterable
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from . import gitremote, mirror
-from .common import digest, expand, now, read_json, slug, write_json
+from .common import digest, expand, now, read_json, run, slug, write_json
 from .gallery import (DATE, IMAGE_FIELDS, MEDIA, Gallery, assign, check_album_id, check_date, encode, ffmpeg, file_sha,
                       fit, natural)
 from .listing import Problem
@@ -25,6 +26,7 @@ SYSTEM = ('id', 'sha', 'kind', 'w', 'h', 'src', 'poster', 'full', 'duration', 'a
 ALBUM_TEXT = ('title', 'subtitle', 'description', 'date', 'location')
 STATE = expand('~/.local/state/sitekit/gallery-gui.json')
 THUMBS = expand('~/.cache/sitekit/thumbs')
+BLOBS = expand('~/.cache/sitekit/blobs')
 
 
 class Conflict(Problem):
@@ -85,11 +87,111 @@ def media_files(paths: Iterable[str | Path]) -> list[Path]:
     return list(dict.fromkeys(out))
 
 
+# ---- site files that a sparse checkout doesn't have ----
+
+class SiteFiles:
+    """The site's files as the editor shows them: from the worktree when they are there, else from git. Pulse's
+    checkout, where the launchers open the editor, is sparse (data/ only) and blobless, so the gallery's posters and
+    images are only in the remote. They are fetched in one batch, written under `cache` by blob id, and reused."""
+
+    CHUNK = 400     # blob ids per fetch, to keep the command line short
+
+    def __init__(self, site: Path, cache: Path = BLOBS):
+        self.site, self.cache = site, cache
+        self.tree: tuple[str, dict[str, str]] = ('', {})    # (HEAD, path → blob id)
+        self.lock = asyncio.Lock()
+
+    async def blobs(self) -> dict[str, str]:
+        """path → blob id for every file at HEAD, read again when HEAD moves (a save, a pull)."""
+        head = (await run('git', '-C', str(self.site), 'rev-parse', '-q', '--verify', 'HEAD', check=False)).strip()
+        if head and head != self.tree[0]:
+            out = await run('git', '-C', str(self.site), 'ls-tree', '-r', '-z', 'HEAD', check=False)
+            found = {}
+            for record in filter(None, out.split('\0')):
+                meta, _, path = record.partition('\t')
+                if len(meta := meta.split()) == 3 and meta[1] == 'blob':
+                    found[path] = meta[2]
+            self.tree = (head, found)
+        return self.tree[1]
+
+    def cached(self, rel: str, oid: str) -> Path:
+        return self.cache / f'{oid}{PurePosixPath(rel).suffix.lower()}'
+
+    def relative(self, path: Path) -> str | None:
+        try:
+            return path.relative_to(self.site).as_posix()
+        except ValueError:
+            return None
+
+    async def get(self, path: Path) -> Path | None:
+        """path itself if it is there; else the cached copy of what HEAD has at that path, fetched if need be."""
+        if path.is_file():
+            return path
+        if (rel := self.relative(path)) is None or not (oid := (await self.blobs()).get(rel)):
+            return None
+        if not (out := self.cached(rel, oid)).exists():
+            await self.fetch({rel: oid})
+        return out if out.exists() else None
+
+    async def prefetch(self, rels: Iterable[str]) -> None:
+        """Fetch every file in rels that isn't in the worktree or the cache, together: one round trip, not one each."""
+        async with self.lock:       # taken first, so tiles asking meanwhile wait for this batch, not fetch one by one
+            have = await self.blobs()
+            await self.fetched({r: have[r] for r in rels if r in have and not (self.site / r).is_file()})
+
+    async def fetch(self, want: dict[str, str]) -> None:
+        async with self.lock:
+            await self.fetched(want)
+
+    async def fetched(self, want: dict[str, str]) -> None:
+        want = {r: o for r, o in want.items() if not self.cached(r, o).exists()}
+        if not want:
+            return
+        oids = sorted(set(want.values()))
+        if absent := [o for o, line in zip(oids, await self.batch('--batch-check', oids)) if line.endswith(b' missing')]:
+            try:
+                url = await gitremote.origin(self.site)
+                for i in range(0, len(absent), self.CHUNK):
+                    part = absent[i:i + self.CHUNK]
+                    await gitremote.attempt(url, lambda u, o, env, part=part: run(
+                        'git', '-C', str(self.site), *o, '-c', 'fetch.negotiationAlgorithm=noop', 'fetch', '--quiet',
+                        '--no-tags', '--no-write-fetch-head', '--recurse-submodules=no', u, *part, env=env))
+            except RuntimeError:
+                pass        # offline or refused: write out what is here; the rest stay blank until next time
+        self.cache.mkdir(parents=True, exist_ok=True)
+        blobs = await self.contents(oids)
+        for rel, oid in want.items():
+            if (blob := blobs.get(oid)) is not None:
+                out = self.cached(rel, oid)
+                tmp = out.with_name(out.name + '.part')
+                tmp.write_bytes(blob)
+                tmp.replace(out)
+
+    async def contents(self, oids: list[str]) -> dict[str, bytes]:
+        out, data, pos = {}, await self.batch('--batch', oids, lines=False), 0
+        while (nl := data.find(b'\n', pos)) >= 0:
+            head, pos = data[pos:nl].split(), nl + 1
+            if len(head) == 3:
+                size = int(head[2])
+                out[head[0].decode()] = data[pos:pos + size]
+                pos += size + 1
+        return out
+
+    async def batch(self, mode: str, oids: list[str], lines: bool = True):
+        """git cat-file in a batch mode, never fetching on its own (that would be one round trip per blob)."""
+        proc = await asyncio.create_subprocess_exec(
+            'git', '-C', str(self.site), 'cat-file', mode, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL, env={**os.environ, 'GIT_NO_LAZY_FETCH': '1'})
+        out, _ = await proc.communicate(''.join(f'{o}\n' for o in oids).encode())
+        return out.splitlines() if lines else out
+
+
 # ---- the session ----
 
 class Session:
     def __init__(self, site: Path, media: dict | None = None):
         self.site, self.media = site, media or {}
+        self.files = SiteFiles(site)
         self.load()
 
     def load(self) -> None:
