@@ -1,6 +1,55 @@
 {
- "generated": "2026-12-19T12:04:29Z",
+ "generated": "2026-12-20T06:23:17Z",
  "projects": {
+  "chan_01F6B8BoYZnX6mBW3XtqRztB": {
+   "repos": [
+    "un1tz3r0/junxel.js"
+   ],
+   "first": "2026-12-19",
+   "last": "2026-12-19",
+   "prs": [
+    {
+     "repo": "un1tz3r0/junxel.js",
+     "number": 6,
+     "title": "Core: fix pinched rings in triangulate/decompose, repeated vertices in isConvex",
+     "url": "https://github.com/un1tz3r0/junxel.js/pull/6",
+     "state": "open",
+     "created": "2026-12-19",
+     "commits": 3,
+     "files": 7,
+     "additions": 165,
+     "deletions": 51,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/junxel.js",
+     "number": 5,
+     "title": "M1 (4/5): ECS — entities, queries, systems, prefabs",
+     "url": "https://github.com/un1tz3r0/junxel.js/pull/5",
+     "state": "open",
+     "created": "2026-12-19",
+     "commits": 3,
+     "files": 19,
+     "additions": 1398,
+     "deletions": 11,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/junxel.js",
+     "number": 4,
+     "title": "Single-source the version and require a bump when src changes",
+     "url": "https://github.com/un1tz3r0/junxel.js/pull/4",
+     "state": "merged",
+     "created": "2026-12-19",
+     "merged": "2026-12-19",
+     "commits": 1,
+     "files": 6,
+     "additions": 84,
+     "deletions": 5,
+     "by": "un1tz3r0"
+    }
+   ]
+  },
   "chan_01XRgXcSr2GQypjGJdvvDKr4": {
    "repos": [
     "un1tz3r0/vcvspools"
@@ -300,9 +349,9 @@
      "created": "2026-10-21",
      "merged": "2026-10-28",
      "commits": 3,
-     "files": 0,
-     "additions": 0,
-     "deletions": 0,
+     "files": 582,
+     "additions": 12135,
+     "deletions": 274,
      "by": "un1tz3r0"
     }
    ]
@@ -1074,10 +1123,10 @@
    "un1tz3r0/vfbd3",
    "un1tz3r0/video-overlay-animation-studio"
   ],
-  "sessions": 28,
-  "commits": 70,
+  "sessions": 31,
+  "commits": 75,
   "first": "2025-09-04",
-  "last": "2026-12-18",
+  "last": "2026-12-19",
   "prs": [
    {
     "repo": "un1tz3r0/vfbd3",
