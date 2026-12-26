@@ -1,13 +1,26 @@
 {
- "generated": "2026-12-25T09:27:45Z",
+ "generated": "2026-12-26T09:26:58Z",
  "projects": {
   "chan_01F6B8BoYZnX6mBW3XtqRztB": {
    "repos": [
     "un1tz3r0/junxel.js"
    ],
    "first": "2026-12-19",
-   "last": "2026-12-19",
+   "last": "2026-12-26",
    "prs": [
+    {
+     "repo": "un1tz3r0/junxel.js",
+     "number": 7,
+     "title": "M1 (5/5): asset loader, createEngine, plugin host",
+     "url": "https://github.com/un1tz3r0/junxel.js/pull/7",
+     "state": "open",
+     "created": "2026-12-26",
+     "commits": 1,
+     "files": 22,
+     "additions": 1373,
+     "deletions": 33,
+     "by": "un1tz3r0"
+    },
     {
      "repo": "un1tz3r0/junxel.js",
      "number": 6,
@@ -351,9 +364,9 @@
      "created": "2026-10-21",
      "merged": "2026-10-28",
      "commits": 3,
-     "files": 582,
-     "additions": 12135,
-     "deletions": 274,
+     "files": 0,
+     "additions": 0,
+     "deletions": 0,
      "by": "un1tz3r0"
     }
    ]
@@ -1125,10 +1138,10 @@
    "un1tz3r0/vfbd3",
    "un1tz3r0/video-overlay-animation-studio"
   ],
-  "sessions": 32,
-  "commits": 76,
+  "sessions": 33,
+  "commits": 77,
   "first": "2025-09-04",
-  "last": "2026-12-24",
+  "last": "2026-12-26",
   "prs": [
    {
     "repo": "un1tz3r0/vfbd3",
