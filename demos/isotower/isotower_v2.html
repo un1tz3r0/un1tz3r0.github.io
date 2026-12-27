@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isotower</title>
+<meta name="claude:search" content="Generative artwork: an endless isometric apartment tower that builds itself storey by storey in pastel mint, coral and plum with inked outlines, rounded capsule pods, wraparound windows and hanging gardens. Scroll to climb, drag to turn it, and change the seed for a new tower. Nearly 200 controls shape pipes, windows, balconies, scaffolds, flags and plants, with presets, settings files and PNG export. Procedural WebGL city, isometric megastructure, creative coding sketch.">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#d5e2cf}
+iso-tower{position:fixed;inset:0;display:block;touch-action:none;cursor:grab;outline:none}
+iso-tower:active{cursor:grabbing}
+.corner{position:fixed;top:12px;right:16px;transition:opacity .25s}
+body:has(tower-dock[bare]) .corner{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<iso-tower tabindex="0" aria-label="Endless isometric tower. Scroll to climb, drag to turn."></iso-tower>
+<tower-dock></tower-dock>
+<div class="corner"><claude-share></claude-share></div>
+
+<template id="dock-template">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-dice" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/><path d="M12 7.5h.01M8 14v.01M16 13v.01M16.5 16v.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-turn" viewBox="0 0 24 24"><path d="M12 8.5 7 11v5l5 2.5 5-2.5v-5zM3.5 9.500C5 5.5 8.5 3.5 12 3.5c3 0 5.5 1.2 7.3 3.5M20 3v4.3h-4.3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="2.6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.8 12 15.3l4.5-4.5M4.5 19.5h15"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></symbol>
+</defs></svg>
+<div class="bar" role="toolbar" aria-label="Tower controls">
+  <div class="plate"><b id="name"></b><span id="alt"></span></div>
+  <button class="icon" id="dice" title="New tower (R)" aria-label="New tower"><svg><use href="#i-dice"/></svg></button>
+  <button class="icon" id="turn" title="Quarter turn (T)" aria-label="Quarter turn"><svg><use href="#i-turn"/></svg></button>
+  <button class="icon" id="pause" title="Pause (space)" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+  <button class="icon" id="save" title="Save PNG (S)" aria-label="Save PNG"><svg><use href="#i-save"/></svg></button>
+  <button class="icon" id="tune" title="Adjust" aria-label="Adjust" popovertarget="panel"><svg><use href="#i-tune"/></svg></button>
+</div>
+<div class="panel" id="panel" popover="manual"><param-panel id="params"></param-panel></div>
+<div class="tip" id="tip" popover="manual" role="tooltip"></div>
+<div class="toast" id="toast" popover="manual" role="status"></div>
+</template>
+
+<script type="module">
+const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => (t = clamp(t), t * t * (3 - 2 * t));
+
+/* ───────────────────────── randomness ───────────────────────── */
+class Rng {
+  constructor(...keys) {
+    let h = 2166136261;
+    for (const c of keys.join('/')) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    this.key = this.s = h ^ h >>> 15;
+  }
+  /** Independent child stream: depends only on the names, never on how many draws came before. */
+  fork(...keys) { return new Rng(this.key, ...keys); }
+  f() {
+    let t = this.s = this.s + 0x6D2B79F5 | 0;
+    t = Math.imul(t ^ t >>> 15, 1 | t);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+  range(a, b) { return a + (b - a) * this.f(); }
+  int(a, b) { return Math.floor(this.range(a, b + 1)); }
+  chance(p) { return this.f() < p; }
+  pick(a) { return a[Math.floor(this.f() * a.length)]; }
+  weighted(table) {
+    const e = Object.entries(table);
+    let t = this.f() * e.reduce((s, [, w]) => s + w, 0);
+    for (const [k, w] of e) if ((t -= w) < 0) return k;
+    return e[0][0];
+  }
+}
+const FIRST = 'amber ashen brisk calm coral dormant drifting faded ferrous gentle hollow idle lantern lucid milky mossy muted opal pale patient plum quiet rosy salt silver sleepy solemn tidal vellum woven'.split(' ');
+const SECOND = 'atrium balcony bracket buttress cantilever catwalk colonnade cornice dormer elevator gantry landing lintel louvre mezzanine mullion parapet penthouse pilaster portico rafter scaffold soffit stairwell terrace transom truss vestibule'.split(' ');
+const newSeed = () => { const r = new Rng(Math.random(), performance.now()); return `${r.pick(FIRST)}-${r.pick(SECOND)}-${r.int(10, 999)}`; };
+
+/* ───────────────────────── palettes (sampled from the reference set) ───────────────────────── */
+const ROLES = 'cream light warm mauve sage slate plum void coral pink mint orange blue leaf moss skin teal gold rust bloom'.split(' ');
+const ROLE = Object.fromEntries(ROLES.map((r, i) => [r, i]));
+const rgb = h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) / 255);
+const blend = (a, b, t, k = 1) => a.map((c, i) => clamp(lerp(c, b[i], t) * k));
+/** The four extra foliage colors are mixed from each palette's own leaf, so they always belong. */
+const palette = (name, sky, ink, shade, deep, lamp, glow, roles) => {
+  const c = roles.split(' ').map(rgb), [pink, mint, orange, leaf] = [c[ROLE.pink], c[ROLE.mint], c[ROLE.orange], c[ROLE.leaf]], light = Math.min(1, 1.55 * Math.max(...leaf));
+  c.push(blend(leaf, mint, .55, .86), blend(leaf, [.95 * light, .84 * light, .34 * light], .62), blend(orange, leaf, .22, .94), blend(pink, [1, .92, .92], .12));
+  return { name, sky: sky.split(' '), data: [...sky.split(' ').map(rgb), ...[ink, shade, deep, lamp].map(rgb), ...c].flat().concat(glow) };
+};
+const PALETTES = [
+  palette('Mint',  'fefde3 e0ebd0 bfdac7 a0c6b8 7fa9a4', '2e1230', '8d7a96', '7d6684', 'ffc9a0', .34, 'f6eedd dcd6ca bbaaa3 9b8590 b0c2b2 77738a 543c58 2a1230 f07c70 f39aa3 a2e0ce f29a68 94b8d4 95b48a 648474 f2b9a6'),
+  palette('Blush', 'ffe3da fef1e7 f7ede0 cfe2d2 97b3ab', '4a1838', 'a07c94', '8f7490', 'ffd2b0', .30, 'fff0e6 ecd6cf d4b6b6 a98494 a9cfc2 8a7489 6b4660 46203f f2707e f7a3ad a6e0d2 f5a07e a9bfd8 a3bd98 7a9284 f7bfae'),
+  palette('Dusk',  'f9d9cf f4ebdb b7d6c5 5f8a8f 36324a', '1f0c26', '7c6a92', '51466c', 'ffb173', .75, 'f3e4d8 d3c5c1 b39c9d 86707f 93b0a6 5d5a75 42304c 1d0c24 ef6f62 e9879a 86ccbf f2874f 7fa3cb 7d9a7c 4c6b66 eeb09b'),
+  palette('Vellum','fbf8e6 f7f2de f0e6d0 e3d3bd c3ab9d', '2a1a22', '98826f', '9a8478', 'ffdf9a', .30, 'fbf4e0 e6d9c2 cdb497 a58e7c b9b89c 6f6a66 4a3a3c 241820 e58a6c eaa893 8fb9a6 e79a5c 7e9fae a9b06a 6c7d55 efc0a0'),
+  palette('Plum',  'cdbbb6 a78f95 7d6878 574560 2c2138', '16071c', '6d5a80', '4a3a5e', 'ffb27a', .85, 'ecdfd3 c9b9b3 a08c92 7c6a7b 9db3a8 5c5570 3b2a44 170a1e ee7867 dd8aa2 8fd0c0 ef8d58 8096c0 7f9a80 516a68 eab3a0'),
+  palette('Night', '0c1024 111a30 16283d 1d3b4b 27505a', '060a1a', '2f4560', '3c5266', 'ffb5a0', 1.5, '86b3ac 6a9a97 56807f 3e6168 4a7f7c 2b4656 1c3044 0b1226 c56a72 b77c94 5faea6 a8664f 4a6d94 3f7060 28504e b58a88')
+];
+
+/* ───────────────────────── parameters ───────────────────────── */
+/** A range with a peak and a slope. slope 0 is flat, above 0 favours the peak, below 0 favours both ends. */
+class Dist {
+  constructor(min, max, peak, slope) { this.min = Math.min(min, max); this.max = Math.max(min, max); this.peak = clamp(peak, this.min, this.max); this.slope = slope; }
+  get list() { return [this.min, this.max, this.peak, this.slope]; }
+  /** Closed-form inverse CDF: one roll in, one value out, moving smoothly as any setting moves. */
+  sample(u) {
+    const { min, max, peak, slope } = this, e = 1 / (Math.abs(slope) + 1), left = max > min ? (peak - min) / (max - min) : 0;
+    if (u < left) { const v = u / left; return lerp(min, peak, slope >= 0 ? v ** e : 1 - (1 - v) ** e); }
+    const v = left < 1 ? (u - left) / (1 - left) : 0; return lerp(peak, max, slope >= 0 ? 1 - (1 - v) ** e : v ** e);
+  }
+  /** Relative likelihood at x, 0 to 1. */
+  density(x) {
+    const { min, max, peak, slope } = this, side = x < peak ? peak - min : max - peak, t = side > 0 ? Math.abs(x - peak) / side : 0;
+    return slope >= 0 ? (1 - t) ** slope : t ** -slope;
+  }
+  map(f) { return new Dist(f(this.min), f(this.max), f(this.peak), this.slope); }
+}
+/** Weighted choice as a race: each option keeps its own roll, so a new weight never reshuffles unrelated winners. */
+const race = (r, weights) => { let best = null, low = Infinity; for (const k in weights) { const t = -Math.log(r.f() + 1e-9) / weights[k]; if (t < low) { low = t; best = k; } } return best; };
+/** Nudge a 0..1 value along a curve that keeps 0 at 0 and 1 at 1. */
+const bend = (x, n) => x <= 0 ? 0 : x >= 1 ? 1 : x ** 2 ** (-3 * n);
+
+const FEATURES = 'other walls slabs fins skyline pipes ducts vents windows doors hatches panels ledges balconies railings stairs ladders scaffolds elevators flagpoles pods ac tanks signs laundry antennas trees shrubs planters vines flowers ferns ivy people furniture drafting'.split(' ');
+const PLANTS = ['trees', 'shrubs', 'planters', 'vines', 'flowers', 'ferns'];
+
+const Schema = (() => {
+  const chance = (id, label, tip, v, o = {}) => ({ kind: 'chance', id, label, tip, v, lo: 0, hi: 1, step: .01, ...o });
+  const slider = (id, label, tip, v, lo, hi, step = .01, o = {}) => ({ kind: 'slider', id, label, tip, v, lo, hi, step, ...o });
+  const balance = (id, label, tip, v, ends) => ({ kind: 'balance', id, label, tip, v, lo: 0, hi: 1, step: .01, ends });
+  const dist = (id, label, tip, v, lo, hi, step = .01, unit = ' m', o = {}) => ({ kind: 'dist', id, label, tip, v, lo, hi, step, unit, ...o });
+  const size = (id, label, tip, v, lo, hi, step, unit) => dist(id, label, tip, v, lo, hi, step, unit, { parent: '.size' });
+  const mix = (id, label, tip, v) => ({ kind: 'mix', id, label, tip, v });
+  const round = (id, label, tip, parent, n = [0, 0]) => ({ kind: 'round', id, label, tip, parent, n, v: [.7, [.25, .95, .6, 1]] });
+  const follow = (parent, n = 0) => ({ parent, n });
+  const std = (what, amount) => [chance('amount', 'Amount', `How often ${what} appear. 0 means none.`, .3, amount), slider('size', 'Size', `Scales every size in this group together.`, 1, .4, 2.5)];
+  const group = (id, title, features, ...params) => ({ id, title, features: features.split(' ').filter(Boolean), params: params.flat() });
+  const ARCH = 'round.arch', ACC = 'round.acc';
+  const plant = (id, title, n, gap, sizes, colors, tips) => group(id, title, id,
+    chance('amount', 'Likelihood', tips, .3, follow('greenery', n)), slider('gap', 'Spacing', 'Poisson distance: the closest two of these can grow to each other.', gap, .15, 8, .05, { unit: ' m' }),
+    dist('size', 'Size', 'Range of sizes. Follows the overall plant size.', sizes, .1, 4, .05, ' m', { parent: 'greens.size' }), mix('colors', 'Colors', 'How often each color family turns up.', colors));
+  const colors = (green, teal, gold, autumn, blossom) => ({ green, 'blue-green': teal, 'yellow-green': gold, autumn, blossom });
+
+  const groups = [
+    group('', 'Tower', '',
+      chance('rounding', 'Rounding', 'How likely anything is to be rounded. The starting point for every rounding control below.', .7, { hot: 'walls slabs fins windows doors pods balconies ledges panels vents hatches ac signs pipes ducts elevators' }),
+      slider('cantilever', 'Cantilever', 'How far storeys step in and out from each other.', .8, 0, 1.5, .01, { hot: 'walls slabs' }),
+      chance('clutter', 'Clutter', 'How much is bolted onto the building. 0 is a clean, quiet tower and 1 is chaos. Everything added to the walls and decks follows it, unless you give it its own value.', .28, { hot: 'pods balconies pipes ducts vents hatches ladders panels ledges stairs scaffolds elevators flagpoles fins ac tanks signs laundry antennas furniture' }),
+      slider('accent', 'Color pops', 'How often a storey or a detail breaks out in coral, pink, mint, orange or blue.', .55, 0, 1.5),
+      chance('greenery', 'Greenery', 'Broad amount for every plant type and the ivy. 0 is bare, 1 is overgrown.', .14, { hot: [...PLANTS, 'ivy'].join(' ') }),
+      chance('people', 'Residents', 'How many people are out on decks and balconies.', .25, { hot: 'people' })),
+    group('', 'View', '',
+      slider('climb', 'Climb speed', 'Storeys climbed per minute.', 6, 0, 40, 1), slider('front', 'Build line', 'How high in the frame the crane is working. Above 1 it is out of sight.', .56, .1, 1.4),
+      slider('height', 'Zoom out', 'Height of the view in metres.', 42, 12, 90, 1), slider('tilt', 'Tilt', 'How steeply you look down.', 34, 15, 60, 1, { unit: '°' })),
+    group('', 'Drawing', '',
+      slider('line', 'Ink weight', 'Thickness of the ink lines.', .95, .3, 2.5), slider('hand', 'Hand wobble', 'How unsteady the inking hand is.', .5, 0, 1.5),
+      chance('drafting', 'Drafting planes', 'Construction lines, tiles and see-through planes around the tower.', .35, { hot: 'drafting' }), chance('lamps', 'Lamps', 'How many windows are lit, and how strongly they glow.', .4, { hot: 'windows' })),
+
+    group('round', 'Rounding', '',
+      dist('size', 'Rounding size', 'How round, as a percentage of the largest radius that fits. 100% is a full circle or capsule.', [.25, .95, .6, 1], 0, 1, .01, '%', { hot: 'walls slabs windows doors pods balconies panels hatches' }),
+      { ...round('arch', 'Architecture', 'Floor plans, slabs, fins, windows, doors, ledges, balconies, pods and distant towers.', 'round.all'), hot: 'walls slabs fins windows doors pods balconies ledges skyline' },
+      { ...round('acc', 'Accessories', 'Panels, vents, hatches, elevator cabs, AC units, signs and furniture.', 'round.all'), hot: 'panels vents hatches elevators ac signs furniture' },
+      { ...round('profile', 'Pipe and duct profile', 'Cross-section, from square through rounded square to circle.', 'round.all', [1, 1]), hot: 'pipes ducts' },
+      { ...round('bend', 'Pipe and duct bends', 'Corners, from a sharp mitre to the widest sweep that fits.', 'round.all', [.7, 0]), hot: 'pipes ducts' }),
+    group('build', 'Building', 'walls slabs fins',
+      { ...chance('fins', 'Fins', 'Tall vertical fins and slabs fixed to the outside.', .3, follow('clutter', -.05)), hot: 'fins' },       { ...round('floor', 'Floor plans', 'Corners of whole storeys. 100% turns a square storey into a cylinder.', ARCH, [0, -.3]), hot: 'walls' }, { ...round('slab', 'Slabs', 'Corners of floor slabs. Follows floor plans so they match.', 'build.floor'), hot: 'slabs' },
+      { ...round('fin', 'Fin rounding', 'Ends of the tall vertical fins.', ARCH), hot: 'fins' }, { ...round('far', 'Distant towers', 'Corners of the towers in the haze.', ARCH, [-.1, -.3]), hot: 'skyline' }),
+    group('windows', 'Windows', 'windows', std('windows', { v: .7 }), size('width', 'Width', 'Window widths, limited by the wall space available.', [.5, 1.9, 1.2, 1], .2, 4), size('height', 'Height', 'Window heights, limited by the storey.', [.5, 2.3, 1.25, 2], .2, 2.7),
+      round('round', 'Rounding', 'Window corners. 100% makes portholes and capsules.', ARCH, [0, -.15]), size('frame', 'Frame', 'Width of the frame.', [.06, .16, .1, 1], .02, .4),
+      mix('style', 'Style', 'How often each type is used. Wraparound windows turn the corners of a storey.', { single: 5, tall: 2.6, strip: 1.6, twin: 1.4, porthole: 1.2, wraparound: 2.4 }), chance('bars', 'Bars', 'Chance of glazing bars.', .55), chance('sills', 'Sills', 'Chance of a projecting sill.', .3)),
+    group('doors', 'Doors', 'doors', std('doors', { v: .25 }), size('width', 'Width', 'Door widths.', [.75, 1.1, .92, 1], .5, 2), size('height', 'Height', 'Door heights.', [2, 2.4, 2.2, 1], 1.6, 2.7), chance('double', 'Double doors', 'Chance of a double-width pair.', .15), chance('arch', 'Arched', 'Chance of a round-topped door.', .2), chance('awning', 'Awning', 'Chance of a canopy above.', .5), round('round', 'Rounding', 'Door corners. Arched doors ignore this.', ARCH, [0, -.4])),
+    group('panels', 'Panels', 'panels', std('panels', follow('clutter', -0.16)), size('width', 'Width', 'Panel widths.', [.7, 2.3, 1.5, 0], .3, 4), size('height', 'Height', 'Panel heights.', [.8, 2.6, 2.2, 1], .3, 2.8), size('depth', 'Depth', 'How far panels stand off the wall.', [.04, .14, .07, 1], .02, .5), chance('accent', 'Accent color', 'Chance of a bright panel.', .3), chance('rivets', 'Rivets', 'Chance of corner fixings.', .35), round('round', 'Rounding', 'Panel corners.', ACC, [0, -.4])),
+    group('ledges', 'Ledges', 'ledges', std('ledges', follow('clutter', -0.24)), size('depth', 'Depth', 'How far ledges stick out.', [.18, .6, .3, 1], .05, 1.6), size('thick', 'Thickness', 'Ledge thickness.', [.08, .22, .13, 1], .04, .7), size('length', 'Length', 'Ledge lengths.', [1.4, 6, 3, 0], .5, 16, .1), chance('wrap', 'Wraps corners', 'Chance that a ledge runs on around the corner.', .4), round('round', 'Rounding', 'Ends of ledges that stay on one side.', ARCH)),
+    group('balconies', 'Balconies', 'balconies', std('balconies', follow('clutter', -0.26)), size('width', 'Width', 'Balcony widths.', [2.2, 5, 3.2, 1], 1, 9, .1), size('depth', 'Depth', 'How far balconies project.', [1.1, 2.3, 1.5, 1], .6, 4, .05), round('round', 'Rounding', 'Balcony corners. 100% is a half circle.', ARCH), chance('awning', 'Awning', 'Chance of a striped awning.', .3), chance('furniture', 'Furniture', 'Chance of a table, chair or lamp.', .55)),
+    group('railings', 'Railings', 'railings', chance('amount', 'Amount', 'Chance that an open edge has a railing. Mind the gap.', 1), slider('size', 'Size', 'Scales every size in this group together.', 1, .4, 2.5), size('height', 'Height', 'Railing heights.', [.9, 1.1, 1, 1], .3, 2), size('thick', 'Thickness', 'Thickness of rails and posts.', [.07, .13, .1, 1], .03, .4), dist('gap', 'Post distance', 'Distance between posts.', [.7, 1.6, 1.05, 1], .25, 4, .05), mix('style', 'Style', 'How often each type is used.', { rails: 3, bars: 2, glass: 2 })),
+    group('stairs', 'Stairs', 'stairs', std('outside stairs', follow('clutter', -0.24)), size('width', 'Width', 'Stair widths.', [.8, 1.3, 1, 1], .4, 3, .05), dist('steep', 'Steepness', 'Angle of the flights.', [32, 50, 41, 1], 20, 62, 1, '°'), dist('flights', 'Flights', 'Storeys climbed by one staircase.', [1, 4, 1, 1.5], 1, 8, 1, ''), balance('lean', 'Direction', 'Which way the first flight climbs.', .5, ['left', 'right'])),
+    group('elevators', 'Elevators', 'elevators', std('elevators', follow('clutter', -0.16)), size('height', 'Shaft height', 'Heights of the shafts.', [11, 23, 16, 1], 6, 50, 1), size('cab', 'Cab size', 'Widths of the cabs.', [1.3, 1.8, 1.5, 1], .8, 3.5, .05), dist('speed', 'Speed', 'How fast cabs travel.', [.6, 1.6, 1, 1], .1, 5, .1, '×'), chance('enclosed', 'Enclosed', 'Chance of a glass shaft in place of an open rail.', .3), slider('cabs', 'Cabs per shaft', 'Cabs sharing one shaft.', 1, 1, 4, 1), round('round', 'Cab rounding', 'Cab corners.', ACC, [.2, 0])),
+    group('pods', 'Pods and bays', 'pods', std('pods and bays', follow('clutter', -0.2)), size('width', 'Width', 'Pod widths.', [2.2, 5, 3.4, 0], 1.2, 9, .1), size('height', 'Height', 'Pod heights.', [2.1, 5, 2.5, 3], 1.4, 9, .1), size('depth', 'Depth', 'How far pods project.', [1.3, 3.2, 2.2, 1], .6, 7, .1), balance('kind', 'Kind', 'Capsule-like pods, or bays with wraparound glass.', .45, ['pods', 'bays']), slider('move', 'Slide-out movement', 'How far pods slide in and out of the building.', 1, 0, 1.3), round('round', 'Rounding', 'Pod corners. 100% is a full capsule.', ARCH, [.1, 0])),
+    group('pipes', 'Pipes', 'pipes', std('pipe runs', follow('clutter', -0.46)), size('width', 'Diameter', 'Pipe diameters.', [.1, .42, .2, 2], .05, 1.5), size('length', 'Length', 'Total length of a run.', [3, 24, 9, 1], 1, 60, .5), dist('bends', 'Bends', 'Turns in one run.', [0, 5, 2, 1], 0, 9, 1, ''),
+      balance('orient', 'Orientation', 'Whether runs mostly climb or mostly go along the wall.', .32, ['vertical', 'horizontal']), chance('diagonal', 'Diagonal', 'Chance that a sideways leg climbs at 45° instead.', .2), chance('group', 'Grouping', 'Chance that pipes run side by side.', .5), dist('count', 'Group size', 'Pipes in a group.', [2, 5, 3, 1], 2, 10, 1, ''), chance('tees', 'Tees', 'Chance of a branch into the wall.', .35),
+      mix('ends', 'Connections', 'Where runs end: down (bottom), into the wall (side), or up to a vent cap (top).', { side: 5, bottom: 1.5, top: 1.5 }), dist('gap', 'Bracket distance', 'Distance between wall brackets.', [1, 2.4, 1.5, 1], .4, 6, .1), round('profile', 'Profile', 'Cross-section: square to circle.', 'round.profile'), round('bend', 'Bend rounding', 'Sharp mitre to wide sweep.', 'round.bend')),
+    group('ducts', 'Ducts', 'ducts', std('duct runs', follow('clutter', -0.52)), size('width', 'Width', 'Duct widths.', [.45, .95, .65, 1], .2, 2.5), size('length', 'Length', 'Total length of a run.', [3, 14, 6, 1], 1, 40, .5), dist('bends', 'Bends', 'Turns in one run.', [0, 3, 1, 1], 0, 6, 1, ''), balance('orient', 'Orientation', 'Whether runs mostly climb or mostly go along the wall.', .45, ['vertical', 'horizontal']), dist('gap', 'Support distance', 'Distance between supports.', [1.4, 3, 2, 1], .5, 8, .1), round('profile', 'Profile', 'Cross-section: square to circle.', 'round.profile', [-.55, -.6]), round('bend', 'Bend rounding', 'Sharp mitre to wide sweep.', 'round.bend', [-.2, -.3])),
+    group('vents', 'Vents', 'vents', std('vents', follow('clutter', -0.24)), size('width', 'Width', 'Vent sizes.', [.5, 1.3, .8, 1], .2, 2.5), dist('slats', 'Slat spacing', 'Distance between slats.', [.12, .3, .18, 1], .06, .8), mix('style', 'Style', 'How often each type is used.', { grille: 4, fan: 2, gooseneck: 2, cap: 1.5 }), round('round', 'Rounding', 'Vent corners.', ACC, [0, -.3])),
+    group('hatches', 'Hatches', 'hatches', std('hatches', follow('clutter', -0.36)), size('width', 'Width', 'Hatch sizes.', [.6, 1.2, .85, 1], .3, 2.4), round('round', 'Rounding', 'Square to circle.', ACC, [.3, .4]), balance('place', 'Placement', 'On walls, or on decks and pod roofs.', .4, ['wall', 'roof']), chance('open', 'Open', 'Chance that a hatch stands open.', .25)),
+    group('ladders', 'Ladders', 'ladders', std('ladders', follow('clutter', -0.5)), size('height', 'Height', 'Ladder heights.', [2.8, 16, 6, 1], 1.5, 40, .5), size('width', 'Width', 'Ladder widths.', [.42, .6, .5, 1], .3, 1.2), dist('gap', 'Rung distance', 'Distance between rungs.', [.26, .4, .32, 1], .15, 1), chance('cage', 'Safety cage', 'Chance of hoops around the climb.', .45)),
+    group('scaffolds', 'Scaffolds', 'scaffolds', std('scaffolds', follow('clutter', -0.2)), size('height', 'Height', 'Scaffold heights.', [4, 14, 8, 1], 2, 40, .5), size('width', 'Width', 'Scaffold widths.', [3, 8, 5, 1], 1.5, 12, .1), size('depth', 'Depth', 'Scaffold depths.', [.9, 1.5, 1.2, 1], .5, 3, .05), dist('gap', 'Pole distance', 'Distance between poles.', [1.3, 2.4, 1.8, 1], .6, 5, .1), chance('brace', 'Bracing', 'Chance of a diagonal brace in each bay.', .6), chance('planks', 'Planks', 'Chance that a level has a deck.', .85), chance('net', 'Netting', 'Chance of safety netting.', .3), chance('fresh', 'Cluster near build line', 'Share of scaffolds that come down again once the crane has moved on.', .8)),
+    group('flagpoles', 'Flagpoles', 'flagpoles', std('flagpoles', follow('clutter', -0.42)), size('height', 'Height', 'Pole heights.', [1.8, 5, 3, 1], 1, 12, .1), dist('lean', 'Lean', 'Angle away from upright.', [0, 65, 12, 1], 0, 88, 1, '°'), size('flag', 'Flag size', 'Flag lengths.', [.8, 2.4, 1.4, 1], .3, 6, .1), chance('flags', 'Flag', 'Chance that a pole flies something.', .9), mix('shape', 'Flag shape', 'How often each shape is used.', { rectangle: 3, pennant: 2, swallowtail: 2, banner: 1.6, streamer: 1 }), slider('wind', 'Wind', 'How hard flags blow. At 0 they hang limp.', .55, 0, 1)),
+    group('extras', 'Extras', 'ac tanks signs laundry antennas furniture', slider('size', 'Size', 'Scales every item in this group.', 1, .4, 2.5), ...[['ac', 'AC units', -.26, 'Boxes under windows and on roofs.'], ['tanks', 'Tanks', -.2, 'Water tanks on decks and in machine rooms.'], ['signs', 'Signs', -.46, 'Vertical signs with lettering.'], ['laundry', 'Laundry', -.5, 'Washing on lines.'], ['antennas', 'Antennas', -.24, 'Masts and dishes on roofs and edges.'], ['furniture', 'Furniture', 0, 'Tables, sofas and lamps on decks.'], ['drops', 'Hanging lamps', -.15, 'Lamps on long cables.']].map(([id, l, n, t]) => ({ ...chance(id, l, t, .3, follow('clutter', n)), hot: id === 'drops' ? '' : id })),
+      dist('scale', 'Size range', 'Variation around the group size.', [.8, 1.25, 1, 1], .3, 3, .05, '×', { parent: '.size' }), { ...round('acRound', 'AC unit rounding', 'AC unit corners.', ACC, [0, -.4]), hot: 'ac' }, { ...round('signRound', 'Sign rounding', 'Sign corners.', ACC), hot: 'signs' }, { ...round('seatRound', 'Furniture rounding', 'Corners of tables, sofas and chairs.', ACC), hot: 'furniture' }),
+    group('greens', 'All plants', PLANTS.join(' ') + ' ivy', slider('size', 'Size', 'Scales every plant together.', 1, .3, 2.5), slider('slope', 'Slope shift', 'Added to every plant type\'s size slope. Below 0 favors tiny and huge.', 0, -6, 6, .1)),
+    plant('trees', 'Trees', -.28, 2.6, [.6, 1.5, 1, 1], colors(6, 1, 2, 1.4, .8), 'Trees on terraces and pod roofs.'),
+    plant('shrubs', 'Shrubs', -.02, .55, [.4, 1, .65, 1], colors(6, 2, 1.5, .3, .3), 'Hedges along decks, ledges and slab edges.'),
+    plant('planters', 'Planters', .22, 1.5, [.7, 1.3, .95, 1], colors(6, 1.5, 1.5, .5, .6), 'Potted plants on decks, balconies and roofs.'),
+    plant('vines', 'Vines', -.24, .6, [.5, 3.4, 1.2, 1], colors(9, 2.2, .7, .3, .25), 'Vines hanging from slabs, roofs and balconies. Size sets how far they hang.'),
+    plant('flowers', 'Flowers', -.12, .7, [.3, .6, .42, 1], colors(1, 0, 1, 1.5, 5), 'Flower clusters tucked along edges.'),
+    plant('ferns', 'Ferns', -.12, .9, [.5, 1.2, .8, 1], colors(4, 3, 2, .3, 0), 'Spiky ferns along edges.'),
+    group('ivy', 'Ivy', 'ivy', chance('amount', 'Coverage', 'How much of every wall, roof and pod the ivy covers.', .3, follow('greenery', -.02)), slider('patch', 'Patch size', 'Size of the patches it grows in. Painted on by the shader, so this stands in for spacing.', 4, 1, 12, .1, { unit: ' m' }), slider('leaf', 'Leaf size', 'Size of each leaf clump.', 1, .5, 2.5), mix('colors', 'Colors', 'How often each color family turns up.', colors(10, 2, .6, .2, .2)))
+  ];
+  for (const g of groups) for (const q of g.params) {
+    if (g.id) q.id = `${g.id}.${q.id}`;
+    if (q.parent?.startsWith('.')) q.parent = g.id + q.parent;
+    q.n ??= 0; q.hot = (q.hot?.split(' ') ?? g.features);
+  }
+  return { groups, byId: new Map(groups.flatMap(g => g.params.map(q => [q.id, q]))) };
+})();
+
+/** Holds every value. A linked control either nudges its broader counterpart or keeps its own value. */
+class Settings extends EventTarget {
+  constructor() { super(); this.state = {}; for (const [id, q] of Schema.byId) this.state[id] = Settings.initial(q); this.cache = new Map(); }
+  static initial(q) { return { f: !!q.parent, n: structuredClone(q.n), v: structuredClone(q.v) }; }
+  resolve(id) {
+    if (id === 'round.all') return { c: this.resolve('rounding'), s: this.resolve('round.size') };
+    if (this.cache.has(id)) return this.cache.get(id);
+    const q = Schema.byId.get(id), { f, n, v } = this.state[id], up = f && q.parent ? this.resolve(q.parent) : null; let out;
+    if (q.kind === 'round') out = up ? { c: bend(up.c, n[0]), s: up.s.map(x => bend(x, n[1])) } : { c: v[0], s: new Dist(...v[1]) };
+    else if (q.kind === 'dist') { const d = new Dist(...(up ? q.v : v)); out = up ? d.map(x => x * up * 4 ** n) : d; if (PLANTS.includes(id.split('.')[0])) out.slope += this.resolve('greens.slope'); }
+    else if (q.kind === 'mix') out = v;
+    else out = up !== null ? bend(up, n) : v;
+    this.cache.set(id, out); return out;
+  }
+  get all() { return this.values ??= Object.fromEntries([...Schema.byId.keys()].map(id => [id, this.resolve(id)])); }
+  touch(id) { this.cache.clear(); this.values = null; this.dispatchEvent(new CustomEvent('change', { detail: id })); }
+  set(id, value) { this.state[id].v = value; this.touch(id); }
+  nudge(id, n) { this.state[id].n = n; this.touch(id); }
+  /** Leaving the link starts from the value in force; coming back restores the last nudge. */
+  link(id, on) {
+    const st = this.state[id], now = this.resolve(id), q = Schema.byId.get(id);
+    if (!on) st.v = q.kind === 'round' ? [now.c, now.s.list] : q.kind === 'dist' ? now.list : now;
+    st.f = on; this.touch(id);
+  }
+  changed(id) { return JSON.stringify(this.state[id]) !== JSON.stringify(Settings.initial(Schema.byId.get(id))); }
+  reset(...ids) { for (const id of ids) this.state[id] = Settings.initial(Schema.byId.get(id)); this.touch(ids[0]); }
+  /** Only what differs from the defaults. */
+  export() {
+    const out = {}, tidy = x => Array.isArray(x) ? x.map(tidy) : typeof x === 'number' ? +x.toFixed(4) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, tidy(v)])) : x;
+    for (const [id, q] of Schema.byId) if (this.changed(id)) { const { f, n, v } = this.state[id]; out[id] = f && q.parent ? { n: tidy(n) } : { v: tidy(v) }; }
+    return out;
+  }
+  /** Checks everything before changing anything; throws a readable message if a value makes no sense. */
+  import(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('settings are not in the expected form');
+    const next = {}, num = (x, lo, hi) => { if (typeof x !== 'number' || !Number.isFinite(x)) throw 0; return clamp(x, lo, hi); };
+    for (const [id, q] of Schema.byId) next[id] = Settings.initial(q);
+    for (const [id, d] of Object.entries(data)) {
+      const q = Schema.byId.get(id); if (!q) continue;
+      const list = v => { if (!Array.isArray(v) || v.length !== 4) throw 0; return [0, 1, 2].map(i => num(v[i], q.lo ?? 0, q.hi ?? 1)).concat(num(v[3], -10, 10)); };
+      try {
+        if ('n' in d && q.parent) { next[id].f = true; next[id].n = q.kind === 'round' ? [num(d.n[0], -1, 1), num(d.n[1], -1, 1)] : num(d.n, -1, 1); }
+        else { next[id].f = false; next[id].v = q.kind === 'round' ? [num(d.v[0], 0, 1), list(d.v[1])] : q.kind === 'dist' ? list(d.v) : q.kind === 'mix' ? Object.fromEntries(Object.keys(q.v).map(k => [k, num(d.v[k] ?? 0, 0, 10)])) : num(d.v, q.lo, q.hi); }
+      } catch { throw Error(`“${q.label}” (${id}) has a value I can't read`); }
+    }
+    this.state = next; this.touch(null);
+  }
+}
+
+const PRESETS = {
+  'Default': {},
+  'Quiet': { clutter: { v: .08 }, drafting: { v: .15 }, people: { v: .12 }, accent: { v: .4 } },
+  'Capsule hotel': { rounding: { v: 1 }, 'round.size': { v: [.6, 1, .95, 2] }, 'pods.amount': { v: .85 }, 'pods.kind': { v: .1 }, 'balconies.amount': { v: .1 }, 'windows.style': { v: { single: 4, tall: 1, strip: 1, twin: 1, porthole: 6, wraparound: 3 } }, clutter: { v: .3 } },
+  'Brutalist': { rounding: { v: 0 }, accent: { v: .1 }, cantilever: { v: 1.4 }, clutter: { v: .15 }, 'build.fins': { v: .6 }, 'windows.style': { v: { single: 2, tall: 3, strip: 6, twin: 1, porthole: 0, wraparound: 2 } }, 'ledges.amount': { v: .8 }, greenery: { v: .08 }, line: { v: 1.2 } },
+  'Kowloon': { clutter: { v: .8 }, accent: { v: .9 }, people: { v: .6 }, lamps: { v: .6 }, greenery: { v: .2 } },
+  'Refinery': { clutter: { v: .5 }, 'pipes.amount': { v: .95 }, 'pipes.length': { v: [8, 40, 20, 1] }, 'pipes.width': { v: [.14, .6, .24, 1] }, 'pipes.group': { v: .8 }, 'ducts.amount': { v: .5 }, 'balconies.amount': { v: .08 }, 'vents.amount': { v: .8 }, 'ladders.amount': { v: .35 }, 'extras.tanks': { v: .8 }, 'pods.amount': { v: .08 }, greenery: { v: 0 }, people: { v: .1 } },
+  'Overgrown': { greenery: { v: .85 }, clutter: { v: .3 }, people: { v: .15 }, 'trees.size': { n: .25 }, 'vines.size': { n: .2 } },
+  'Festival': { clutter: { v: .4 }, accent: { v: 1.3 }, people: { v: .95 }, 'flagpoles.amount': { v: .8 }, 'flagpoles.wind': { v: .8 }, 'balconies.amount': { v: .5 }, 'balconies.awning': { v: .9 }, 'extras.signs': { v: .35 }, lamps: { v: .75 }, 'flowers.amount': { v: .5 } },
+  'Under construction': { 'scaffolds.amount': { v: .9 }, clutter: { v: .2 }, 'ladders.amount': { v: .3 }, front: { v: .5 }, greenery: { v: 0 }, 'pods.amount': { v: .12 } }
+};
+
+/** Settings to and from a link. Written as lowercase base32, which survives any URL; base64 and plain JSON are read too. */
+const LinkCode = {
+  A: 'abcdefghijklmnopqrstuvwxyz234567',
+  to32(bytes) { let out = '', acc = 0, n = 0; for (const b of bytes) { acc = acc << 8 | b; n += 8; while (n >= 5) out += this.A[acc >> (n -= 5) & 31]; acc &= (1 << n) - 1; } return n ? out + this.A[acc << 5 - n & 31] : out; },
+  from32(s) { const out = []; let acc = 0, n = 0; for (const c of s.toLowerCase().replace(/=+$/, '')) { const v = this.A.indexOf(c); if (v < 0) throw Error(); acc = acc << 5 | v; n += 5; if (n >= 8) { out.push(acc >> (n -= 8) & 255); acc &= (1 << n) - 1; } } return new Uint8Array(out); },
+  from64: s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
+  pipe: async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()),
+  async encode(data) { return 'iso-' + this.to32(await this.pipe(new TextEncoder().encode(JSON.stringify(data)), new CompressionStream('deflate-raw'))); },
+  async decode(text) {
+    text = decodeURIComponent(text).replace(/^iso-/, '').trim();
+    if (text.startsWith('{')) return JSON.parse(text);
+    for (const read of [t => this.from32(t), this.from64]) for (const open of [async b => b, b => this.pipe(b, new DecompressionStream('deflate-raw'))])
+      try { const d = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await open(read(text)))); if (d && typeof d === 'object') return d; } catch { }
+    throw Error('it isn\'t complete or was changed on the way');
+  }
+};
+
+/* ───────────────────────── geometry sketching ───────────────────────── */
+const STRIDE = 24, H = 3.2, FEAT = 16, OUT = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+const MAT = { plain: 0, panel: 1, groove: 2, tile: 3, louvre: 4, glass: 5, sign: 6, flag: 7 };
+const SHAPES = ['cube', 'cylinder', 'round', 'wrap', 'elbow', 'tuft', 'blob', 'beam', 'flag'];
+
+/** A rounded-rectangle outline in plan. Arc length s starts at the left end of side 0 and grows with u on every side. */
+class Contour {
+  constructor(e, R) {
+    this.e = e; this.hx = (e[1] + e[3]) / 2; this.hz = (e[0] + e[2]) / 2; this.cx = (e[1] - e[3]) / 2; this.cz = (e[0] - e[2]) / 2;
+    this.R = R = clamp(R, .02, Math.max(.02, Math.min(this.hx, this.hz) - .05));
+    const A = this.A = 2 * (this.hx - R), B = this.B = 2 * (this.hz - R), L = this.L = R * Math.PI / 2;
+    this.start = [0, A + L, A + B + 2 * L, 2 * A + B + 3 * L]; this.P = 2 * (A + B) + 4 * L;
+  }
+  static local(k, u0, u1, w0, w1, R) { const e = []; e[k % 4] = w1; e[(k + 1) % 4] = u1; e[(k + 2) % 4] = -w0; e[(k + 3) % 4] = -u0; return new Contour(e, R); }
+  grow(d) { return new Contour(this.e.map(v => v + d), this.R < .03 ? this.R : Math.max(.02, this.R + d)); }
+  at(k, u) { k = (k + 4) % 4; const odd = k & 1; return this.start[k] + clamp(u - [this.cx, -this.cz, -this.cx, this.cz][k] + (odd ? this.B : this.A) / 2, 0, odd ? this.B : this.A); }
+  between([k0, u0], [k1, u1]) { const a = this.at(k0, u0); let b = this.at(k1, u1); if (b <= a) b += this.P; return [a, b]; }
+  point(s) {
+    s = (s % this.P + this.P) % this.P;
+    let k = 3; while (k && s < this.start[k]) k--;
+    const len = k & 1 ? this.B : this.A, d = s - this.start[k], t = k * Math.PI / 2 + Math.max(0, d - len) / this.R, back = Math.max(0, len - d), n = [Math.sin(t), Math.cos(t)];
+    return { x: this.cx + [1, 1, -1, -1][k] * (this.hx - this.R) + n[0] * this.R - Math.round(Math.cos(k * Math.PI / 2)) * back, z: this.cz + [1, -1, -1, 1][k] * (this.hz - this.R) + n[1] * this.R + Math.round(Math.sin(k * Math.PI / 2)) * back, nx: n[0], nz: n[1] };
+  }
+}
+
+/** Collects instances. Everything is drawn in a side-local frame: u along the wall, y up, w outward. */
+class Sketch {
+  constructor(rng, layer = 0, gy = 0) {
+    Object.assign(this, { r: rng, layer, side: 0, grp: [0, 0, rng.fork('order').range(0, .3), gy], amp: 0, feature: 0 });
+    this.shapes = SHAPES.map(() => []); this.ghosts = []; this.walks = [];
+  }
+  on(side, fn) { const s = this.side; this.side = (side + 4) % 4; fn(); this.side = s; }
+  group(dir, seed, gy, amp, fn) { const g = this.grp, a = this.amp; this.grp = [...dir, seed, gy]; this.amp = amp; fn(); this.grp = g; this.amp = a; }
+  /** Run fn on its own random stream, so whatever it draws leaves everything else untouched. */
+  /** scope(), with everything drawn inside tagged as a feature for solo and highlighting. */
+  part(feature, key, fn) { this.as(feature, () => this.scope(key, fn)); }
+  as(feature, fn) { const f = this.feature; this.feature = FEATURES.indexOf(feature); fn(); this.feature = f; }
+  scope(key, fn) { const r = this.r; this.r = r.fork(key); fn(this.r); this.r = r; }
+
+  turn(u, w) { return [[u, w], [w, -u], [-u, -w], [-w, u]][this.side]; }
+  emit(shape, [x, y, z], [hx, hy, hz], role, { mat = 0, glow = 0, order = 0, tint = this.r.range(-.5, .5), seed = this.r.f(), x: extra = [0, 0, 0, 0] }, gx = 0, gz = 0) {
+    (typeof shape === 'string' ? this.shapes[SHAPES.indexOf(shape)] : shape).push(x, y, z, seed, hx, hy, hz, mat + FEAT * this.feature, ROLE[role], tint, glow, order, gx, gz, this.amp, this.layer, ...this.grp, ...extra);
+  }
+  put(shape, u, y, w, lu, ly, lw, role, o = {}) {
+    const [x, z] = this.turn(u, w), [gx, gz] = this.turn(o.gu ?? 0, o.gw ?? 0), odd = this.side & 1;
+    this.emit(shape, [x, y, z], [(odd ? lw : lu) / 2, ly / 2, (odd ? lu : lw) / 2], role, o, gx, gz);
+  }
+  /** World axis (0 x, 1 y, 2 z) for a local one. */
+  axis(a) { return a === 'y' ? 1 : (a === 'u') === !(this.side & 1) ? 0 : 2; }
+  /** Base-3 code for one of the 26 grid directions. */
+  dir([u, y, w]) { const [x, z] = this.turn(u, w), s = v => Math.abs(v) < .01 ? 1 : Math.sign(v) + 1; return s(x) + 3 * s(y) + 9 * s(z); }
+
+  /** u: centre, y0: bottom, w0: back face. cut rounds the corners of a thin wall-mounted panel. */
+  box(u, y0, w0, lu, ly, lw, role, o = {}) { this.put('cube', u, y0 + ly / 2, w0 + lw / 2, lu, ly, lw, role, o.cut ? { ...o, x: [Math.min(o.cut, lu / 2, ly / 2), this.axis('w') + 1, 0, 0] } : o); }
+  /** Rounded-rectangle prism along an axis, with a bevel where the caps meet the sides. */
+  rbox(u, y0, w0, lu, ly, lw, role, R, axis = 'y', o = {}, bevel = .06) {
+    const [a, b, c] = axis === 'y' ? [lu, lw, ly] : axis === 'w' ? [lu, ly, lw] : [ly, lw, lu];
+    R = Math.min(R, a / 2 - .01, b / 2 - .01); bevel = Math.min(bevel, R * .8, c * .45);
+    R < .03 ? this.box(u, y0, w0, lu, ly, lw, role, o) : this.put('round', u, y0 + ly / 2, w0 + lw / 2, lu, ly, lw, role, { ...o, x: [R, this.axis(axis), bevel, 0] });
+  }
+  cyl(u, y0, w, d, ly, role, o) { this.put('cylinder', u, y0 + ly / 2, w, d, ly, d, role, { ...o, x: [0, 1, 0, 0] }); }
+  blob(u, y, w, d, role, o, squash = .85) { this.put('blob', u, y, w, d, d * squash, d, role, o); }
+  tuft(u, y, w, d, role, o, squash = .85) { this.put('tuft', u, y, w, d, d * squash, d, role, o); }
+  ghost(u, y0, w0, lu, ly, lw, role, fill = .1) { this.put(this.ghosts, u, y0 + ly / 2, w0 + lw / 2, lu, ly, lw, role, { glow: fill }); }
+  /** Solid slab filling a contour. */
+  plate(c, y0, ly, role, o, bevel) { this.on(0, () => this.rbox(c.cx, y0, c.cz - c.hz, 2 * c.hx, ly, 2 * c.hz, role, c.R, 'y', o, bevel)); }
+  /** Thin band that follows a contour from s0 to s1. */
+  band(c, y0, ly, s0, s1, thick, role, o = {}) { this.on(0, () => this.put('wrap', c.cx, y0 + ly / 2, c.cz, 2 * c.hx, ly, 2 * c.hz, role, { ...o, gu: o.cut ?? 0, gw: 0, x: [c.R, s0, s1, thick] })); }
+  span(e, k) { return [-e[(k + 3) % 4], e[(k + 1) % 4]]; }
+
+  /** Straight bar between any two points: width d, corner radius R (d/2 is round). */
+  beam(a, b, d, role, o = {}, R = d / 2) {
+    const [x0, z0] = this.turn(a[0], a[2]), [x1, z1] = this.turn(b[0], b[2]);
+    this.emit('beam', [(x0 + x1) / 2, (a[1] + b[1]) / 2, (z0 + z1) / 2], [(x1 - x0) / 2, (b[1] - a[1]) / 2, (z1 - z0) / 2], role, { ...o, x: [d / 2, R, 0, 0] });
+  }
+  /** Tube along points whose legs run at multiples of 45°. bend 0 gives mitred corners. grow builds it storey by storey. */
+  tube(pts, d, role, { bend = d * 1.15, R = d / 2, grow = null, collar = true, ...o } = {}) {
+    pts = pts.filter((p, i) => !i || Math.hypot(...p.map((v, q) => v - pts[i - 1][q])) > 1e-3);
+    const last = pts.length - 1, tint = this.r.range(-.5, .5), seed = this.r.f(), legs = [], cut = Array(last + 1).fill(0), B = [...cut];
+    for (let i = 0; i < last; i++) { const v = pts[i + 1].map((p, q) => p - pts[i][q]), l = Math.hypot(...v); legs.push({ v: v.map(c => c / l), l }); }
+    for (let i = 1; i < last; i++) {
+      const c = legs[i - 1].v.reduce((s, x, q) => s + x * legs[i].v[q], 0), t = Math.sqrt(Math.max(0, 1 - c) / Math.max(1e-6, 1 + c));
+      if (t > 10) continue;
+      B[i] = bend ? Math.max(d * .52, Math.min(bend, .47 * Math.min(legs[i - 1].l, legs[i].l) / Math.max(t, .1))) : 0; cut[i] = (B[i] || d / 2) * t;
+    }
+    const style = { ...o, tint, seed }, piece = (y, fn) => grow ? this.group(grow, this.grp[2], y, this.amp, fn) : fn(), at = (p, v, l) => p.map((c, q) => c + v[q] * l);
+    for (let i = 0; i < last; i++) {
+      const { v, l } = legs[i], a = at(pts[i], v, cut[i]), len = l - cut[i] - cut[i + 1], n = grow ? Math.max(1, Math.ceil(Math.abs(len * v[1]) / H)) : 1;
+      for (let q = 0; q < n && len > .01; q++) { const p = at(a, v, len * q / n), e = at(a, v, len * (q + 1) / n); piece(Math.min(p[1], e[1]), () => this.beam(p, e, d, role, style, R)); }
+      const ring = (p, s) => collar && len > d * .8 && piece(p[1], () => this.beam(at(p, v, -.05 * s), at(p, v, .05 * s), d * 1.34, role, style, R * 1.34));
+      if (i) ring(a, 1); if (i < last - 1) ring(at(a, v, len), 1);
+      if (i < last - 1) piece(pts[i + 1][1], () => this.put('elbow', ...pts[i + 1], d, d, d, role, { ...style, x: [this.dir(v.map(c => -c)), this.dir(legs[i + 1].v), B[i + 1], R] }));
+    }
+  }
+  rail(c, y, s0, s1, { h = 1, gap = 1.05, t = .1, style = 'rails' } = {}, role = 'cream') {
+    const o = { order: 1 }, n = Math.max(1, Math.round((s1 - s0) / (style === 'bars' ? Math.min(gap, .34) : gap)));
+    this.band(c, y + h - t, t, s0, s1, t * 1.2, role, o);
+    if (style !== 'bars') this.band(c, y + h * .5, t * .6, s0, s1, t * .6, role, o);
+    if (style === 'glass') this.band(c, y + h * .1, h * .78, s0, s1, .04, 'mint', { mat: MAT.glass, ...o });
+    this.on(0, () => { for (let i = 0; i <= n; i++) { const p = c.point(lerp(s0, s1, i / n)), k = t * .7; this.box(p.x, y, p.z - k / 2, k, h, k, role, o); } });
+  }
+
+  window(u, y, w, lu, ly, { trim = 'cream', glow = 0, cut = 0, frame = .1, bars = false, sill = false } = {}) {
+    const r = this.r, dark = r.chance(.8), off = r.pick([-1, 0, 1]);
+    cut = Math.min(cut, lu / 2, ly / 2);
+    this.box(u, y - frame, w, lu + 2 * frame, ly + 2 * frame, .1, trim, { cut: cut && cut + frame });
+    this.box(u, y, w, lu, ly, .13, dark ? 'void' : 'plum', { mat: MAT.glass, glow, cut });
+    if (bars && lu > .7) this.box(u + lu * .18 * off, y, w, .07, ly, .17, trim);
+    if (bars && ly > 1.3) this.box(u, y + ly * .66, w, lu, .07, .17, trim);
+    if (sill) this.box(u, y - frame - .1, w, lu * (cut ? 1 - cut / lu : 1) + .3, .1, .3, trim);
+  }
+  /** One continuous pane that turns the corners of a building: from [side, u] to [side, u]. */
+  wrapWindow(c, from, to, y, ly, { cut = 0, trim = 'cream', glow = 0, frame = .12 } = {}) {
+    const pad = (p, d) => [p[0], p[1] + d], f = c.grow(.04), g = c.grow(.07), [a, b] = f.between(pad(from, -frame), pad(to, frame)), [s0, s1] = g.between(from, to);
+    cut = Math.min(cut, ly / 2);
+    this.band(f, y - frame, ly + 2 * frame, a, b, .12, trim, { cut: cut && cut + frame });
+    this.band(g, y, ly, s0, s1, .12, 'void', { mat: MAT.glass, glow, cut });
+    const n = Math.max(2, Math.round((s1 - s0) / 2.3)), m = c.grow(.1);
+    for (let i = 1; i < n; i++) { const q = lerp(...m.between(from, to), i / n); this.band(m, y, ly, q - .035, q + .035, .14, trim); }
+  }
+  aircon(u, y, w, z = 1, cut = .12) {
+    this.rbox(u, y, w + .06, .95 * z, .62 * z, .42 * z, 'light', cut * z, 'w');
+    this.box(u - .14 * z, y + .1 * z, w + .06, .46 * z, .42 * z, .42 * z + .04, 'slate', { mat: MAT.louvre, cut: Math.min(.21, cut * 1.7) * z });
+    this.box(u, y - .08, w, .8 * z, .08, .5 * z, 'plum');
+  }
+  tank(u, y, w, d, h, role) { this.cyl(u, y, w, d, h, role); this.blob(u, y + h, w, d * .99, role, {}, .5); this.cyl(u, y + h * .3, w, d * 1.05, .1, 'plum'); this.cyl(u, y + h * .8, w, d * 1.05, .1, 'plum'); }
+  antenna(u, y, w, z = 1) {
+    const r = this.r, h = r.range(1.6, 3.2) * z, kind = r.int(0, 2);
+    this.cyl(u, y, w, .07, h, 'plum', { order: 1 });
+    if (kind === 0) for (let q = 0; q < 4; q++) this.box(u, y + h * (.6 + q * .11), w - .02, (.95 - q * .18) * z, .05, .05, 'light', { order: 1 });
+    if (kind === 1) { this.blob(u, y + h * .62, w + .1, .8 * z, 'cream', { order: 1 }, 1); this.blob(u, y + h, w, .18, 'coral', { glow: 1, order: 1 }); }
+    if (kind === 2) { for (const q of [.55, .78]) this.beam([u - .4 * z, y + h * q, w], [u + .4 * z, y + h * q + .25, w], .05, 'light', { order: 1 }); this.blob(u, y + h, w, .2, 'coral', { glow: 1, order: 1 }); }
+  }
+  /** Lid, rim and wheel. axis w sits on a wall, axis y on a deck. */
+  hatch(u, y, w, d, R, open, axis, role) {
+    const o = { order: 1 }, t = .1;
+    if (axis === 'w') {
+      this.rbox(u, y - d / 2 - .07, w, d + .14, d + .14, t, 'cream', R && R + .07, 'w', o, .03);
+      if (open) { this.box(u, y - d / 2, w, d, d, t + .02, 'void', { cut: R, ...o }); this.rbox(u + d / 2 + .06, y - d / 2, w + t, t, d, d, role, R, 'u', o, .03); }
+      else { this.rbox(u, y - d / 2, w, d, d, t + .06, role, R, 'w', o, .03); this.wheel([u, y, w + t + .2], d * .3, 'w'); }
+      for (const q of [-.28, .28]) this.box(u + d / 2 + .04, y + q * d - .06, w, .12, .12, t + .1, 'plum', o);
+    } else {
+      this.rbox(u, y, w - d / 2 - .07, d + .14, .14, d + .14, 'cream', R && R + .07, 'y', o, .04);
+      if (open) { this.rbox(u, y + .02, w - d / 2, d, .13, d, 'void', R, 'y', o, .02); this.rbox(u, y + .14, w - d / 2 - .1, d, d, t, role, R, 'w', o, .03); }
+      else { this.rbox(u, y + .04, w - d / 2, d, .18, d, role, R, 'y', o, .05); this.wheel([u, y + .32, w], d * .3, 'y'); }
+    }
+  }
+  wheel([u, y, w], r, axis) {
+    const o = { order: 1.2 }, P = a => axis === 'w' ? [u + Math.cos(a) * r, y + Math.sin(a) * r, w] : [u + Math.cos(a) * r, y, w + Math.sin(a) * r];
+    for (let i = 0; i < 8; i++) this.beam(P(i / 8 * TAU), P((i + 1) / 8 * TAU), .06, 'plum', o);
+    this.beam(P(0), P(Math.PI), .05, 'plum', o); this.beam(P(Math.PI / 2), P(-Math.PI / 2), .05, 'plum', o); this.beam([u, y, w], axis === 'w' ? [u, y, w - .15] : [u, y - .15, w], .08, 'plum', o);
+  }
+  flag(u, y, w, len, ht, shape, role, wind) { const [x, z] = this.turn(u, w); this.emit('flag', [x, y, z], [len / 2, ht / 2, .02], role, { mat: MAT.flag, order: 1.3, x: [['rectangle', 'pennant', 'swallowtail', 'banner', 'streamer'].indexOf(shape), this.r.f(), wind, 0] }, 1, 0); }
+  person(u, y, w, seed, stride = 0) {
+    const r = new Rng('p', seed), c = r.pick(['coral', 'void', 'mint', 'cream', 'orange', 'blue', 'pink']), l = r.pick(['void', 'plum', 'slate']), o = { order: 1, tint: 0 };
+    this.box(u - .1 + stride * .13, y, w - .08, .15, .72, .16, l, o);
+    this.box(u + .1 - stride * .13, y, w - .08, .15, .72, .16, l, o);
+    this.rbox(u, y + .66, w - .15, .46, .68, .3, c, .14, 'y', o, .1);
+    this.blob(u, y + 1.5, w, .34, 'skin', o, 1);
+    this.blob(u, y + 1.6, w - .03, .35, r.pick(['void', 'plum', 'coral']), o, .7);
+  }
+  stairs(u, y, w, rise, run, dir, d, role) {
+    const n = Math.round(rise / .25), o = { order: 1 };
+    for (let i = 0; i < n; i++) this.box(u + dir * (i + .5 - n / 2) * run / n, y + (i + 1) * rise / n - .1, w, run / n + .06, .1, d, role, o);
+    for (const q of [0, d]) {
+      this.box(u, y + rise / 2 - .2, w + q - .05, run, .3, .1, q ? role : 'plum', { gu: dir * rise / run, ...o });
+      if (q) this.box(u, y + rise / 2 + .98, w + q - .05, run, .09, .1, 'cream', { gu: dir * rise / run, ...o });
+    }
+    for (let i = 0; i <= 4; i++) this.box(u + dir * (i / 4 - .5) * run, y + i / 4 * rise, w + d - .035, .07, 1, .07, 'cream', o);
+  }
+  furnish(u, y, w, q = .4) {
+    const r = this.r, o = { order: 1 }, c = r.pick(['pink', 'mint', 'orange', 'blue', 'coral']), stool = (u, d, h, c) => q > .5 ? this.cyl(u, y, w, d, h, c, o) : this.rbox(u, y, w - d / 2, d, h, d, c, q * d / 2, 'y', o);
+    switch (r.int(0, 5)) {
+      case 0: this.rbox(u, y + .62, w - .4, 1.3, .09, .8, 'cream', q * .4, 'y', o); this.cyl(u, y, w, .16, .62, 'plum', o); for (const v of [-.95, .95]) stool(u + v, .42, .45, 'coral'); break;
+      case 1: this.rbox(u, y, w - .4, 1.9, .42, .85, c, q * .42, 'y', o, .1); this.rbox(u, y + .3, w - .42, 1.9, .55, .28, r.pick(['pink', 'mauve', 'coral']), q * .27, 'w', o); break;
+      case 2: this.rbox(u, y, w - .3, 1.1, .9, .6, 'sage', q * .3, 'y', { mat: MAT.panel, ...o }); this.cyl(u + .2, y + .9, w, .3, .4, 'coral', o); break;
+      case 3: this.cyl(u, y, w, .08, 1.8, 'plum', o); this.blob(u, y + 1.9, w, .42, 'cream', { glow: 1, ...o }); break;
+      case 4: stool(u, 1, .7, c); stool(u, .5, .88, 'cream'); break;
+      default: this.rbox(u, y, w - .35, .75, .42, .7, c, q * .35, 'y', o, .1); this.rbox(u, y + .35, w - .35, .75, .55, .2, c, q * .27, 'w', o);
+    }
+  }
+}
+
+/** Rectangles already taken on one wall, in metres along and up. */
+class WallMap {
+  constructor(list = []) { this.list = list; }
+  add(u0, u1, y0, y1) { this.list.push([u0, u1, y0, y1]); return this; }
+  free(u0, u1, y0, y1) { return !this.list.some(([a, b, c, d]) => u0 < b && u1 > a && y0 < d && y1 > c); }
+  /** Centre of a free gap of width w, or null. Always spends the same number of rolls. */
+  place(r, a, b, w, y0, y1) {
+    let hit = null;
+    for (let i = 0; i < 5; i++) { const u = lerp(a + w / 2, b - w / 2, r.f()); if (hit === null && b - a >= w && this.free(u - w / 2, u + w / 2, y0, y1)) hit = u; }
+    return hit;
+  }
+}
+
+/* ───────────────────────── architecture ─────────────────────────
+   Every optional thing owns a random stream and a fixed threshold, so a knob adds or removes only its own things.
+   Things that need clear wall are placed in a fixed order of precedence:
+   elevators, stairs, pods, balconies, signs, laundry, ladders. Each may avoid those before it, never after.
+   Ducts and pipes come last and steer round all of them. */
+class Architect {
+  constructor(seed, params) { this.seed = seed; this.p = params; this.memo = new Map(); }
+  once(key, fn) { let v = this.memo.get(key); if (v === undefined) this.memo.set(key, v = fn()); return v; }
+  /** One roll from a distribution. */
+  D(id, r) { return this.p[id].sample(r.f()); }
+  /** Rounding as a fraction of the largest radius: always two rolls. */
+  Q(id, r) { const a = r.f(), b = r.f(), q = this.p[id]; return a < q.c ? q.s.sample(b) : 0; }
+  accent(r) { return r.weighted({ coral: 3, pink: 2, mint: 2, orange: 1.6, blue: 1 }); }
+  lit(r) { const t = r.f(), v = r.range(.5, 1); return t < this.p.lamps * .75 ? v : 0; }
+
+  extents(i) {
+    return this.once('e' + i, () => {
+      const c = this.p.cantilever, r = new Rng(this.seed, 'e', i), b = new Rng(this.seed, 'eb', Math.floor(i / 3));
+      const e = [0, 1, 2, 3].map(() => 4 + (b.f() - .5) * 2 * c + (r.f() - .5) * 1.1 * c), t = r.f(), k = r.int(0, 3), v = r.range(1.2, 2.8);
+      if (t < .42 * c) e[k] += v * c;
+      return e;
+    });
+  }
+  /** Plan rounding is shared by runs of three storeys. Slabs reuse the same rolls, so they match unless told otherwise. */
+  plan(i) {
+    return this.once('q' + i, () => { const k = Math.floor(i / 3); return { floor: this.Q('build.floor', new Rng(this.seed, 'round', k)), slab: this.Q('build.slab', new Rng(this.seed, 'round', k)) }; });
+  }
+  span(e, k) { return [-e[(k + 3) % 4], e[(k + 1) % 4]]; }
+  reach(k, y0, y1) { let m = 0; for (let i = Math.floor(y0 / H); i <= Math.floor(y1 / H); i++) m = Math.max(m, this.extents(i)[k]); return m; }
+
+  /* ── plants ── */
+  tone(type, r) { const c = race(r, this.p[type + '.colors']), a = r.f(); return { green: a < .62 ? 'leaf' : 'moss', 'blue-green': 'teal', 'yellow-green': 'gold', autumn: 'rust', blossom: 'bloom' }[c] ?? 'leaf'; }
+  /**
+   * Poisson spacing that stays put: candidates and priorities are fixed, and a candidate grows only if none of
+   * higher priority lies within the spacing. Changing the spacing therefore only has local effects.
+   */
+  scatter(s, type, key, s0, s1, fn) {
+    const L = this.p[type + '.amount']; if (!L || s1 - s0 < .3) return;
+    s.part(type, key, r => {
+      const gap = this.p[type + '.gap'], step = clamp(gap * .4, .18, .5), n = Math.min(260, Math.floor((s1 - s0) / step)), all = [];
+      for (let i = 0; i < n; i++) all.push({ at: s0 + (i + r.f()) * step, rank: r.f(), t: r.f(), i });
+      for (const c of all) {
+        const g = clamp((L - c.t * .82) / .18); if (!g) continue;
+        let ok = true; for (let j = c.i - 1; ok && j >= 0 && c.at - all[j].at < gap; j--) ok = all[j].rank < c.rank;
+        for (let j = c.i + 1; ok && j < n && all[j].at - c.at < gap; j++) ok = all[j].rank < c.rank;
+        if (ok) s.scope(c.i, r => fn(c.at, this.D(type + '.size', r) * lerp(.55, 1, g), this.tone(type, r), r, r.f()));
+      }
+    });
+  }
+  /** Everything that grows along an edge: hedges and small plants on top, vines over the side. */
+  edge(s, key, c, y, s0, s1, { inset = .3, top = true, hang = true } = {}) {
+    const inner = c.grow(-inset), k = (inner.P - .001) / c.P, on = (t, c, fn) => { const p = c.point(t); s.on(0, () => fn(p)); };
+    if (top) {
+      this.scatter(s, 'shrubs', key + 'h', s0 * k, s1 * k, (t, d, role, r, seed) => on(t, inner, p => s.tuft(p.x, y + d * .36, p.z, d, role, { order: 1.4, seed })));
+      this.scatter(s, 'flowers', key + 'f', s0 * k, s1 * k, (t, d, role, r, seed) => on(t, inner, p => { s.tuft(p.x, y + d * .3, p.z, d, 'leaf', { order: 1.4, seed }); for (let q = 0; q < 4; q++) { const at = [p.x + r.range(-.4, .4) * d, y + r.range(.5, .95) * d, p.z + r.range(-.4, .4) * d]; s.beam(at, [at[0], at[1] + .07, at[2]], .2 * Math.max(d, .5), role === 'bloom' ? r.pick(['pink', 'coral', 'cream', 'bloom']) : role, { order: 1.5 }); } }));
+      this.scatter(s, 'ferns', key + 'n', s0 * k, s1 * k, (t, d, role) => on(t, inner, p => this.fern(s, p.x, y, p.z, d, role)));
+    }
+    if (hang) this.scatter(s, 'vines', key + 'v', s0, s1, (t, len, role, r, seed) => on(t, c, p => {
+      const wide = r.range(.68, 1.05) * clamp(.62 + len * .2, .62, 1.3), sway = r.range(-.14, .14), m = Math.ceil(len / .42);
+      for (let q = 0; q < m; q++) { const f = q / Math.max(3, m), v = sway * q + r.range(-.1, .1); s.tuft(p.x + p.nx * .08 + p.nz * v, y - q * .42, p.z + p.nz * .08 - p.nx * v, wide * lerp(1, .42, f) * r.range(.85, 1.1), role, { order: 1.4, seed }, 1.15); }
+    }));
+  }
+  fern(s, u, y, w, d, role) { s.scope('fern', r => { const seed = r.f(), a0 = r.f() * TAU; for (let q = 0; q < 6; q++) { const a = a0 + q / 6 * TAU, x = Math.cos(a) * d * .42, z = Math.sin(a) * d * .42, h = d * r.range(.45, .7); s.beam([u, y + .05, w], [u + x * .55, y + h, w + z * .55], .09 * d + .03, role, { order: 1.4, seed }); s.beam([u + x * .55, y + h, w + z * .55], [u + x * 1.25, y + h * .8, w + z * 1.25], .06 * d + .03, role, { order: 1.4, seed }); } }); }
+  pot(s, u, y, w, z, role, r) {
+    const pot = r.pick(['cream', 'coral', 'warm']), slim = r.chance(.4), seed = r.f(), o = { order: 1 };
+    slim ? s.cyl(u, y, w, .5 * z, .45 * z, pot, o) : s.rbox(u, y, w - .24 * z, .95 * z, .36 * z, .48 * z, pot, .16 * z, 'y', o);
+    for (let q = 0; q < 3; q++) s.tuft(u + (q - 1) * .26 * z, y + (.55 + r.range(0, .22)) * z, w + r.range(-.08, .08), r.range(.5, .72) * z, role, { order: 1.4, seed });
+  }
+  tree(s, u, y, w, z, role, r) {
+    const seed = r.f(); s.cyl(u, y, w, .95 * z, .35, 'warm', { order: 1 }); s.cyl(u, y, w, .14 * z, 1.7 * z, 'plum', { order: 1 });
+    for (let q = 0; q < 6; q++) s.tuft(u + r.range(-.7, .7) * z, y + r.range(1.6, 2.6) * z, w + r.range(-.7, .7) * z, r.range(.9, 1.35) * z, role, { order: 1.4, seed });
+  }
+  /** Pots and trees on a flat strip of deck. */
+  deckPlants(s, key, a, b, y, w0, w1) {
+    this.scatter(s, 'planters', key + 'p', a, b, (u, z, role, r) => this.pot(s, u, y, w1 - .1, z, role, r));
+    this.scatter(s, 'trees', key + 't', a, b, (u, z, role, r) => this.tree(s, u, y, lerp(w0, w1, .5), z, role, r));
+  }
+
+  crowd(s, key, k, a, b, w0, w1, y, gy, per = 1) {
+    s.scope(key, r => { for (let n = 0; n < Math.min(14, (b - a) * per * 1.5); n++) {
+      const q = r.fork(n), t = q.f(), w = q.range(w0, w1), seed = q.f(), move = q.chance(.5), v = q.range(.3, .8);
+      if (t < this.p.people) s.walks.push({ k, a, b, w, y, gy, seed, speed: move ? v : 0 });
+    } });
+  }
+  railing(s, key, c, y, s0, s1) { s.part('railings', key, r => { const t = r.f(), o = { h: this.D('railings.height', r), t: this.D('railings.thick', r), gap: this.D('railings.gap', r), style: race(r, this.p['railings.style']) }; if (t < this.p['railings.amount']) s.rail(c, y, s0, s1, o); }); }
+  sofa(s, key, u, y, w) { s.part('furniture', key, r => s.furnish(u, y, w, this.Q('extras.seatRound', r))); }
+  scale(r) { return this.D('extras.scale', r); }
+  roofHatch(s, key, u, y, w, room) {
+    s.part('hatches', key, r => { const t = r.f(), d = Math.min(this.D('hatches.width', r), room), q = this.Q('hatches.round', r), open = r.f(), c = r.pick(['orange', 'coral', 'slate', 'sage']); if (t < this.p['hatches.amount'] * this.p['hatches.place'] * 1.4 && d > .3) s.hatch(u, y, w, d, q * d / 2, open < this.p['hatches.open'], 'y', c); });
+  }
+
+  /* ── walls ── */
+  facade(s, k, u0, u1, y, h, w, trim) {
+    const { p } = this, pitch = clamp(1.75 * p['windows.size'], 1, 3.4);
+    s.on(k, () => s.scope('facade' + k, r => {
+      let u = u0 + r.range(.15, .4);
+      for (let n = 0; u < u1 - .8; n++) s.scope(n, r => {
+        const bw = Math.min(pitch * r.range(.62, 1.42), u1 - u - .1), m = u + bw / 2, gap = r.range(0, .2), glow = this.lit(r.fork('lit'));
+        const kind = race(r.fork('kind'), { windows: 8 * p['windows.amount'], doors: 2.4 * p['doors.amount'], panels: 3 * p['panels.amount'], vents: 3 * p['vents.amount'], hatches: 3 * p['hatches.amount'] * (1 - p['hatches.place']), blank: 1.9 });
+        if (kind !== 'blank') s.part(kind, kind, r => this[kind === 'hatches' ? 'wallHatch' : kind](s, r, m, y, w, bw, h, trim, glow));
+        s.part('ac', 'ac', r => { const t = r.f(), z = this.scale(r), q = this.Q('extras.acRound', r), up = r.f(); if (t < p['extras.ac'] && bw > .85 * z && kind !== 'doors' && kind !== 'hatches') s.aircon(m, y + (kind === 'windows' || kind === 'vents' ? .1 : lerp(.3, h - 1.2, up)), w, z, q * .31); });
+        u += bw + gap;
+      });
+    }));
+  }
+  windows(s, r, m, y, w, bw, h, trim, glow) {
+    const { p } = this, st = p['windows.style'], style = race(r, { ...st, wraparound: 0 }) ?? 'single', W = this.D('windows.width', r), T = this.D('windows.height', r), q = this.Q('windows.round', r), frame = this.D('windows.frame', r), bars = r.f() < p['windows.bars'], sill = r.f() < p['windows.sills'], up = r.f(), room = bw - 2 * frame - .06, tall = h - 2 * frame - .3;
+    let lu = Math.min(W, room), ly = Math.min(T, tall), cut = null;
+    if (style === 'tall') ly = tall; if (style === 'strip') { lu = room; ly = Math.min(tall, T * .45); } if (style === 'porthole') { lu = ly = Math.min(lu, ly); cut = lu / 2; }
+    if (lu < .22 || ly < .2) return;
+    cut ??= q * Math.min(lu, ly) / 2;
+    const yy = y + frame + .15 + (tall - ly) * lerp(.45, .85, up), o = { trim, glow, cut, frame, bars: bars && style !== 'porthole', sill: sill && style !== 'tall' };
+    if (style === 'twin' && room > .9) for (const v of [-1, 1]) { const l = Math.min(lu / 2, room / 2 - frame); s.window(m + v * (l / 2 + frame + .03), yy, w, l, ly, { ...o, cut: q * Math.min(l, ly) / 2, bars: false }); }
+    else s.window(m, yy, w, lu, ly, o);
+  }
+  doors(s, r, m, y, w, bw, h, trim, glow) {
+    const { p } = this, W = this.D('doors.width', r), T = Math.min(this.D('doors.height', r), h - .25), dbl = r.f() < p['doors.double'], arch = r.f() < p['doors.arch'], awn = r.f() < p['doors.awning'], q = this.Q('doors.round', r), c = r.pick(['coral', 'plum', 'slate', 'mint', 'void']), ac = r.pick(['cream', 'coral', 'pink']);
+    const lu = Math.min(W * (dbl ? 1.8 : 1), bw - .2), cut = arch ? lu / 2 : q * Math.min(lu, T) / 2, drop = Math.min(cut, .3) + .02, o = { glow: c === 'void' ? glow : 0 };
+    if (lu < .45) return;
+    s.box(m, y - drop, w, lu + .22, T + drop + .11, .1, trim, { cut: cut && cut + .11 }); s.box(m, y - drop, w, lu, T + drop, .13, c, { ...o, cut });
+    if (dbl && lu > 1.1) s.box(m, y, w, .05, T - .05, .15, trim);
+    for (const v of dbl ? [-.12, .12] : [lu * .33]) s.box(m + v, y + 1, w, .07, .16, .2, 'cream');
+    if (awn && T + .35 < h) s.rbox(m, y + T + .16, w - .4, lu + .75, .12, 1.3, ac, q * .8, 'y');
+  }
+  panels(s, r, m, y, w, bw, h) {
+    const { p } = this, lu = Math.min(this.D('panels.width', r), bw - .08), ly = Math.min(this.D('panels.height', r), h - .16), d = this.D('panels.depth', r), a = r.f(), hue = this.accent(r), plain = r.pick(['cream', 'sage', 'mauve', 'light']), rivets = r.f() < p['panels.rivets'], q = this.Q('panels.round', r), up = r.f(), yy = y + .08 + (h - .16 - ly) * up, cut = q * Math.min(lu, ly) / 2;
+    if (lu < .25) return;
+    d > .16 && cut ? s.rbox(m, yy, w - .05, lu, ly, d + .05, a < p['panels.accent'] ? hue : plain, cut, 'w', { mat: MAT.panel }, .03) : s.box(m, yy, w, lu, ly, d, a < p['panels.accent'] ? hue : plain, { mat: MAT.panel, cut });
+    if (rivets) { const g = .12 + cut * .3; for (const a of [-1, 1]) for (const b of [0, 1]) s.box(m + a * (lu / 2 - g), yy + (b ? ly - g - .05 : g - .05), w, .1, .1, d + .05, 'plum', { cut: .05 }); }
+  }
+  vents(s, r, m, y, w, bw, h) {
+    const { p } = this, W = Math.min(this.D('vents.width', r), bw - .12), gap = this.D('vents.slats', r), style = race(r, p['vents.style']) ?? 'grille', q = this.Q('vents.round', r), T = Math.min(W * r.range(.7, 1.6), h - .4), yy = y + .15 + (h - .3 - T) * r.f(), c = r.pick(['light', 'coral', 'sage', 'orange']);
+    if (W < .18) return;
+    if (style === 'grille') { const cut = q * Math.min(W, T) / 2; s.box(m, yy, w, W, T, .08, 'light', { cut }); s.box(m, yy + .06, w, W - .12, T - .12, .1, 'void', { cut: Math.max(0, cut - .06) }); for (let v = yy + .06 + gap / 2; v < yy + T - .1; v += gap) { const e = Math.max(0, cut - Math.min(v - yy, yy + T - v)); s.box(m, v, w, W - .14 - 2 * (cut ? cut - Math.sqrt(Math.max(0, cut * cut - e * e)) : 0), Math.min(.07, gap * .45), .15, 'light', { gw: -.4 }); } }
+    if (style === 'fan') { const d = Math.min(W, T), v = yy + d / 2; s.rbox(m, yy, w - .05, d, d, .27, 'slate', Math.max(q, .15) * d / 2, 'w', {}, .04); s.box(m, yy + d * .1, w, d * .8, d * .8, .235, 'void', { cut: d * .4 }); for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI + r.f(); s.beam([m - Math.cos(a) * d * .34, v - Math.sin(a) * d * .34, w + .24], [m + Math.cos(a) * d * .34, v + Math.sin(a) * d * .34, w + .24], d * .13, 'light'); } s.box(m, v - d * .09, w, d * .18, d * .18, .33, c, { cut: d * .09 }); }
+    if (style === 'gooseneck') { const d = clamp(W * .32, .12, .4), l = clamp(W, d * 3, bw), a = y + .3 + d, b = Math.min(y + h - d - .1, a + Math.max(1, T)); s.tube([[m + l / 2, a, w - .1], [m + l / 2, a, w + d * 1.5], [m + l / 2, b, w + d * 1.5], [m - l / 2, b, w + d * 1.5], [m - l / 2, b, w - .1]], d, c, { bend: d * lerp(.55, 2, q), R: d / 2 }); }
+    if (style === 'cap') { const d = clamp(W * .45, .15, .6), v = Math.min(yy, y + h - d * 2.4 - .2); s.tube([[m, v, w - .1], [m, v, w + d], [m, v + d * 1.5, w + d]], d, c, { bend: d * .9 }); s.cyl(m, v + d * 1.5, w + d, d * 1.9, .1, c); s.blob(m, v + d * 1.6, w + d, d * 1.85, c, {}, .45); }
+  }
+  wallHatch(s, r, m, y, w, bw, h) {
+    const d = Math.min(this.D('hatches.width', r), bw - .4, h - .5), q = this.Q('hatches.round', r), open = r.f() < this.p['hatches.open'], c = r.pick(['orange', 'coral', 'slate', 'sage', 'light']), up = r.f();
+    if (d > .28) s.hatch(m, y + d / 2 + .2 + (h - d - .5) * up * .6, w, d, q * d / 2, open, 'w', c);
+  }
+
+  /* ── what claims wall space ── */
+  lifts(j, k) {
+    return this.once(`l${j}.${k}`, () => {
+      const { p } = this, r = new Rng(this.seed, 'lift', j, k), t = r.f(), hh = Math.max(2, Math.round(this.D('elevators.height', r) / H)), cab = this.D('elevators.cab', r), o = r.int(0, 3), u = r.range(-2.7, 2.7), c = r.pick(['coral', 'coral', 'orange', 'pink']), tube = r.f() < p['elevators.enclosed'], q = this.Q('elevators.round', r), speed = this.D('elevators.speed', r), seed = r.f(), i0 = j * 8 + o, y0 = i0 * H;
+      return t < p['elevators.amount'] ? { k, u, i0, n: hh, y0, y1: y0 + hh * H, w: this.reach(k, y0, y0 + hh * H - .1) + .5, c, cab, tube, q, speed, seed } : null;
+    });
+  }
+  liftsNear(i, k) { const out = []; for (let j = Math.floor(i / 8) - 2; j <= Math.floor(i / 8); j++) { const l = this.lifts(j, k); if (l && i >= l.i0 && i < l.i0 + l.n) out.push(l); } return out; }
+  stair(i, k) {
+    return this.once(`s${i}.${k}`, () => {
+      const { p } = this, r = new Rng(this.seed, 'stair', i, k), t = r.f(), d = this.D('stairs.width', r), run = H / Math.tan(this.D('stairs.steep', r) * Math.PI / 180), n = Math.max(1, Math.round(this.D('stairs.flights', r))), dir = r.f() < p['stairs.lean'] ? 1 : -1, c = r.pick(['cream', 'coral', 'light']), [a, b] = this.span(this.extents(i), k), map = new WallMap();
+      for (let q = i; q <= i + n; q++) for (const l of this.liftsNear(q, k)) map.add(l.u - l.cab / 2 - .2, l.u + l.cab / 2 + .2, l.y0, l.y1);
+      const lu = run + 2, u = map.place(r, a, b, Math.min(lu, b - a - .1), i * H, (i + n) * H);
+      return t < p['stairs.amount'] * .28 && u !== null ? { u, n, run, dir, d, c, lu, w: this.reach(k, i * H, (i + n) * H + .1) + .34 } : null;
+    });
+  }
+  /** Elevators and stairs crossing storey i. */
+  high(i, k) {
+    const map = new WallMap(); for (const l of this.liftsNear(i, k)) map.add(l.u - l.cab / 2 - .15, l.u + l.cab / 2 + .15, l.y0, l.y1);
+    for (let q = i - 7; q <= i; q++) { const t = this.stair(q, k); if (t && q + t.n >= i) map.add(t.u - t.lu / 2, t.u + t.lu / 2, q * H - .2, (q + t.n) * H + 1.4); }
+    return map;
+  }
+  /** Things fixed to one storey's wall, placed in order of precedence. */
+  fixtures(i, k) {
+    return this.once(`f${i}.${k}`, () => {
+      const { p } = this, map = this.high(i, k), e = this.extents(i), inset = this.plan(i).floor * 1.6, [a0, b0] = this.span(e, k), a = a0 + inset, b = b0 - inset, y = i * H, out = [];
+      const claim = (kind, key, t, w, y0, y1, extra, r) => { w = Math.min(w, b - a - .1); const u = map.place(r, a, b, w, y0, y1); if (u !== null && w > .4 && r.fork('t').f() < t) { map.add(u - w / 2, u + w / 2, y0, y1); out.push({ kind, u, lu: w, y0, y1, r: r.fork('draw'), ...extra }); } };
+      { const r = new Rng(this.seed, 'pod', i, k), w = this.D('pods.width', r), h = this.D('pods.height', r), d = this.D('pods.depth', r), bay = r.f() < p['pods.kind'], lift = r.range(.2, .8); claim('pods', 'pod', p['pods.amount'], w, y + lift, y + lift + h, { h, d, bay }, r); }
+      for (let n = 0; n < 2; n++) { const r = new Rng(this.seed, 'bal', i, k, n), w = this.D('balconies.width', r), d = this.D('balconies.depth', r); claim('balconies', 'bal', p['balconies.amount'], w, y - .4, y + 2.6, { d }, r); }
+      { const r = new Rng(this.seed, 'sign', i, k), z = this.scale(r), h = r.range(2.4, 5.5) * z; claim('signs', 'sign', p['extras.signs'], .7, y + .4, y + .4 + h, { h, z }, r); }
+      { const r = new Rng(this.seed, 'wash', i, k), w = r.range(2, 4.5) * p['extras.size']; claim('laundry', 'wash', p['extras.laundry'], w, y + 1.1, y + 2.5, {}, r); }
+      return { out, map };
+    });
+  }
+  ladder(i, k) {
+    return this.once(`d${i}.${k}`, () => {
+      const r = new Rng(this.seed, 'ladder', i, k), t = r.f(), h = this.D('ladders.height', r), wd = this.D('ladders.width', r), gap = this.D('ladders.gap', r), cage = r.f() < this.p['ladders.cage'], y0 = i * H + .35, [a, b] = this.span(this.extents(i), k), c = r.pick(['coral', 'cream', 'light', 'orange']);
+      if (t >= this.p['ladders.amount']) return null;
+      const u = this.taken(k, y0, y0 + h, false).place(r, a + .3, b - .3, wd + .5, y0, y0 + h);
+      return u === null ? null : { u, y0, h, wd, gap, cage, c, w: this.reach(k, y0, y0 + h) + .55 };
+    });
+  }
+  /** All claims between two heights; ladders optional, so that ladders can ask too. */
+  taken(k, y0, y1, ladders = true) {
+    const list = []; for (let i = Math.floor(y0 / H); i <= Math.floor(y1 / H); i++) list.push(...this.fixtures(i, k).map.list);
+    if (ladders) for (let i = Math.floor(y0 / H) - 5; i <= Math.floor(y1 / H); i++) { const l = this.ladder(i, k); if (l) list.push([l.u - l.wd / 2 - .25, l.u + l.wd / 2 + .25, l.y0, l.y0 + l.h]); }
+    return new WallMap(list);
+  }
+
+  /** Plans one pipe or duct run across the wall: alternating climbs and sideways legs that steer round what is already there. */
+  route(kind, i, k, n) {
+    const { p } = this, P = id => p[`${kind}.${id}`], D = id => this.D(`${kind}.${id}`, r), r = new Rng(this.seed, kind, i, k, n), t = r.f(), d = D('width'), len = D('length'), bends = Math.round(D('bends')), first = r.f(), diag = Array.from({ length: 10 }, () => r.f()), cut = Array.from({ length: 10 }, () => r.f()), grouped = r.f(), size = kind === 'pipes' ? D('count') : 1, starts = Array.from({ length: 6 }, () => r.f()), up = r.range(.3, 2.4);
+    if (t >= P('amount')) return null;
+    const count = kind === 'pipes' && grouped < P('group') ? Math.max(2, Math.round(size)) : 1, pitch = d * 1.95, half = (count - 1) * pitch / 2 + d / 2 + .08, o = P('orient');
+    let y = i * H + up, vert = first >= o, dir = cut[9] < .5 ? 1 : -1; const [a0, b0] = this.span(this.extents(i), k); const map = this.taken(k, y - 2, y + len * 1.4 + 3), clear = (ua, ub, ya, yb) => map.free(Math.min(ua, ub) - half, Math.max(ua, ub) + half, Math.min(ya, yb) - .1, Math.max(ya, yb) + .1);
+    if (b0 - a0 < 2 * half + 1.2) return null;
+    /* the first start with room to climb, or failing that any free one */
+    const at = starts.map(v => lerp(a0 + half + .4, b0 - half - .4, v)); let u = at.find(v => clear(v, v, y, y + 3.4)) ?? at.find(v => clear(v, v, y, y + .6)); if (u === undefined) return null; const pts = [[u, y]];
+    for (let q = 0; q <= bends && q < 9; q++) {
+      const share = len / (bends + 1) * lerp(.6, 1.4, cut[q]), [a, b] = this.span(this.extents(Math.floor(y / H)), k);
+      if (vert) { let l = Math.max(1.1 + half * 2, share * 2 * (1 - o)); while (l > 1 && !clear(u, u, y, y + l)) l -= .8; if (l <= 1) break; y += l; }
+      else {
+        const slope = kind === 'pipes' && diag[q] < p['pipes.diagonal']; let l = Math.max(1 + half * 2, share * 2 * o) * (slope ? .75 : 1), go = 0;
+        for (const s of [dir, -dir]) { const v = clamp(u + s * l, a + half + .3, b - half - .3); if (Math.abs(v - u) > .8 + half && clear(u, v, y, y + (slope ? Math.abs(v - u) : 0))) { go = v - u; break; } }
+        if (!go) { vert = true; if (q === bends) break; continue; }
+        u += go; if (slope) y += Math.abs(go); dir = cut[q] < .5 ? dir : -dir;
+      }
+      pts.push([u, y]); vert = !vert;
+    }
+    if (pts.length < 2) return null;
+    return { pts, d, count, pitch, r: r.fork('draw'), seed: r.fork('seed').range(.28, .45) };
+  }
+  static offset(pts, by) {
+    const N = pts.slice(1).map((p, i) => { const v = [p[0] - pts[i][0], p[1] - pts[i][1]], l = Math.hypot(...v); return [v[1] / l, -v[0] / l]; });
+    return pts.map((p, i) => { const a = N[Math.max(0, i - 1)], b = N[Math.min(N.length - 1, i)], k = by / (1 + a[0] * b[0] + a[1] * b[1]); return [p[0] + (a[0] + b[0]) * k, p[1] + (a[1] + b[1]) * k]; });
+  }
+  drawRoute(s, kind, i, k, n) {
+    const run = this.route(kind, i, k, n); if (!run) return;
+    const { p } = this, { pts, d, count, pitch } = run;
+    s.on(k, () => s.part(kind, `${kind}${k}.${n}`, () => { s.r = run.r; s.group(OUT[k], run.seed, pts[0][1], 0, () => {
+      const r = s.r, prof = this.Q(kind + '.profile', r), bq = this.Q(kind + '.bend', r), gap = this.D(kind + '.gap', r), ends = [0, 1].map(() => kind === 'pipes' ? race(r, p['pipes.ends']) ?? 'side' : 'side'), tee = r.f() < (p[kind + '.tees'] ?? 0), teeAt = r.range(.35, .65), teeDir = r.pick([-1, 1]), palette = kind === 'pipes' ? r.pick([['light', 'sage', 'mauve', 'coral'], ['coral', 'light', 'light'], ['orange', 'cream', 'sage'], ['light', 'warm', 'blue']]) : [r.pick(['light', 'light', 'cream', 'sage', 'orange'])];
+      const over = .34 + d / 2 + (kind === 'ducts' ? .06 : .1), shortest = Math.min(...pts.slice(1).map((q, j) => Math.hypot(q[0] - pts[j][0], q[1] - pts[j][1])));
+      const bend = bq ? lerp(d * .55, Math.max(d * .8, Math.min(shortest * .45, 2.4)), bq) : 0;
+      let W = pts.slice(1).map((q, j) => this.reach(k, pts[j][1] - .2, q[1] + .2) + over);
+      for (let pass = 0; pass < 4; pass++) W = W.map((w, j) => { for (const v of [W[j - 1], W[j + 1]]) if (v > w && v - w < Math.max(.9, 2.3 * bend)) w = v; return w; });
+      const wallAt = y => this.extents(Math.floor(y / H))[k];
+      for (let c = 0; c < count; c++) s.scope(c, r => {
+        const line = Architect.offset(pts, (c - (count - 1) / 2) * pitch), role = palette[c % palette.length], path = [];
+        line.forEach((q, j) => { if (j) path.push([...q, W[j - 1]]); if (j < W.length && (!j || W[j] !== W[j - 1])) path.push([...q, W[j]]); });
+        const stag = r.range(0, .5) * (count > 1), head = path[0], tail = path.at(-1), rise0 = Math.abs(line[1][0] - line[0][0]) < .01, rise1 = Math.abs(line.at(-1)[0] - line.at(-2)[0]) < .01, l = Math.max(.7, d * 2 + bend * .6);
+        if (rise0) head[1] += stag * .4; if (rise1) tail[1] -= stag * .5;
+        let mouth = [];
+        if (ends[0] === 'side' || (ends[0] === 'top' && rise0)) path.unshift([head[0], head[1], wallAt(head[1]) - .4]);
+        else if (!rise0) { path.unshift([head[0], head[1] + (ends[0] === 'top' ? l : -l), head[2]]); mouth.push([path[0], ends[0]]); } else mouth.push([head, 'bottom']);
+        if (ends[1] === 'side') path.push([tail[0], tail[1], wallAt(tail[1]) - .4]);
+        else if (ends[1] === 'top') { path.push([tail[0], tail[1] + l * (rise1 ? .6 : 1), tail[2]]); mouth.push([path.at(-1), 'top']); }
+        else if (rise1) { path.push([tail[0] + l, tail[1], tail[2]], [tail[0] + l, tail[1] - l, tail[2]]); mouth.push([path.at(-1), 'bottom']); } else { path.push([tail[0], tail[1] - l, tail[2]]); mouth.push([path.at(-1), 'bottom']); }
+        s.tube(path, d, role, { bend, R: prof * d / 2, grow: OUT[k] });
+        for (const [m, way] of mouth) s.group(OUT[k], run.seed, m[1], 0, () => way === 'top' ? (s.cyl(m[0], m[1], m[2], d * 1.9, .08, role), s.blob(m[0], m[1] + .1, m[2], d * 1.85, role, {}, .5)) : s.beam([m[0], m[1] - .02, m[2]], [m[0], m[1] + .1, m[2]], d * 1.4, 'plum', {}, prof * d * .7));
+        if (tee && c === (teeDir > 0 ? count - 1 : 0)) {
+          let j = 0; line.slice(1).forEach((q, m) => { if (Math.hypot(q[0] - line[m][0], q[1] - line[m][1]) > Math.hypot(line[j + 1][0] - line[j][0], line[j + 1][1] - line[j][1])) j = m; });
+          const A = line[j], B = line[j + 1], m = [lerp(A[0], B[0], teeAt), lerp(A[1], B[1], teeAt)], v = [B[0] - A[0], B[1] - A[1]], L = Math.hypot(...v), dirs = v.map(x => x / L), side = [dirs[1] * teeDir, -dirs[0] * teeDir], reach = Math.max(1, d * 4), w = W[j];
+          if (L > d * 6 && (Math.abs(dirs[0]) < .01 || Math.abs(dirs[1]) < .01)) s.group(OUT[k], run.seed, m[1], 0, () => {
+            s.beam([m[0] - dirs[0] * d * 1.3, m[1] - dirs[1] * d * 1.3, w], [m[0] + dirs[0] * d * 1.3, m[1] + dirs[1] * d * 1.3, w], d * 1.3, role, {}, prof * d * .65);
+            const e = [m[0] + side[0] * reach, m[1] + side[1] * reach]; s.tube([[...m, w], [...e, w], [...e, wallAt(e[1]) - .4]], d * .85, role, { bend: Math.min(bend, reach * .4), R: prof * d * .42 });
+          });
+        }
+      });
+      // brackets reach back to the wall and hold the whole group
+      const wide = (count - 1) * pitch + d * 1.7;
+      pts.slice(1).forEach((q, j) => {
+        const a = pts[j], L = Math.hypot(q[0] - a[0], q[1] - a[1]), rise = Math.abs(q[0] - a[0]) < .01, flat = Math.abs(q[1] - a[1]) < .01; if (!rise && !flat) return;
+        for (let t = Math.max(bend, .3) + gap * .4; t < L - Math.max(bend, .3); t += gap) {
+          const u = lerp(a[0], q[0], t / L), y = lerp(a[1], q[1], t / L), w0 = wallAt(y) - .05, dw = W[j] - w0;
+          s.group(OUT[k], run.seed, y, 0, () => { s.box(u, y - (rise ? .05 : wide / 2), W[j] - d / 2 - .07, rise ? wide : .1, rise ? .1 : wide, .08, 'plum'); if (dw > d / 2 + .1) s.box(u, y - .05, w0, .1, .1, dw - d / 2, 'plum'); });
+        }
+      });
+    }); }));
+  }
+
+  /** Everything that starts on storey i and may climb past it. */
+  runs(i) {
+    const { p } = this, y = i * H, s = new Sketch(new Rng(this.seed, 'runs', i), 0, y);
+    for (let k = 0; k < 4; k++) {
+      for (let n = 0; n < 3; n++) this.drawRoute(s, 'pipes', i, k, n);
+      this.drawRoute(s, 'ducts', i, k, 0);
+      const l = this.ladder(i, k), t = this.stair(i, k);
+      if (l) s.on(k, () => s.part('ladders', 'ladder' + k, () => {
+        for (let q = 0; q * H < l.h; q++) { const a = l.y0 + q * H, b = Math.min(l.y0 + l.h + .9 * (a + H >= l.y0 + l.h), a + H); s.group(OUT[k], .34, a, 0, () => {
+          for (const v of [-1, 1]) s.box(l.u + v * l.wd / 2, a, l.w - .035, .07, b - a, .07, l.c);
+          for (let v = Math.ceil((a - l.y0) / l.gap) * l.gap + l.y0; v < Math.min(b, l.y0 + l.h); v += l.gap) s.box(l.u, v, l.w - .025, l.wd, .05, .05, l.c);
+          const w0 = this.extents(Math.floor((a + .6) / H))[k]; for (const v of [-1, 1]) s.box(l.u + v * l.wd / 2, a + .5, w0 - .05, .06, .06, l.w - w0 + .05, 'plum');
+          if (l.cage) { const c = Contour.local(k, l.u - l.wd / 2 - .12, l.u + l.wd / 2 + .12, l.w - .05, l.w + .72, .34), ends = c.between([k + 3, l.w], [k + 1, -l.w]); for (let v = a; v < b; v += .8) if (v > l.y0 + 2) s.band(c, v, .06, ...ends, .04, l.c); if (b > l.y0 + 2.4) for (const v of [-.22, 0, .22]) s.box(l.u + v, Math.max(a, l.y0 + 2), l.w + .7, .05, b - Math.max(a, l.y0 + 2), .04, l.c); }
+        }); }
+      }));
+      if (t) s.on(k, () => s.part('stairs', 'stair' + k, () => {
+        for (let q = 0; q <= t.n; q++) s.group(OUT[k], .32, y + q * H, 0, () => {
+          const yy = y + q * H, w0 = this.extents(i + q)[k]; s.rbox(t.u, yy + .04, w0 - .2, t.lu, .26, t.w - w0 + t.d + .4, 'light', p['build.slab'].c * .45, 'y', { mat: MAT.tile }, .08);
+          if (q < t.n) s.stairs(t.u, yy + .3, t.w + .1, H, t.run, q & 1 ? -t.dir : t.dir, t.d, t.c);
+        });
+      }));
+      s.on(k, () => s.part('scaffolds', 'scaf' + k, r => {
+        const t = r.f(), fresh = r.f() < p['scaffolds.fresh'], h = this.D('scaffolds.height', r), wd = this.D('scaffolds.width', r), dp = this.D('scaffolds.depth', r), gap = this.D('scaffolds.gap', r), life = r.range(9, 17), u0 = r.f(), rolls = Array.from({ length: 96 }, () => r.f());
+        if (t >= p['scaffolds.amount'] * (fresh ? .42 : .1)) return;
+        const [a, b] = this.span(this.extents(i), k), lu = Math.min(wd, b - a), u = lerp(a + lu / 2, b - lu / 2, u0), n = Math.max(1, Math.round(lu / gap)), w0 = this.reach(k, y, y + h) + .75, L = 2, m = Math.max(1, Math.round(h / L)); let z = 0;
+        for (let q = 0; q <= m; q++) s.group(OUT[k], .3, y + q * L, fresh ? -life : 0, () => {
+          const yy = y + .1 + q * L, X = v => u - lu / 2 + v * lu / n, up = q < m ? L : .9;
+          for (let v = 0; v <= n; v++) { for (const w of [w0, w0 + dp]) s.beam([X(v), yy, w], [X(v), yy + up, w], .08, 'orange'); s.beam([X(v), yy + .05, w0 - .5], [X(v), yy + .05, w0 + dp + .12], .07, 'light'); }
+          for (const w of [w0, w0 + dp]) s.beam([X(0) - .15, yy + .05, w], [X(n) + .15, yy + .05, w], .07, 'light');
+          if (rolls[z++ % 96] < p['scaffolds.planks']) for (let c = 0; c < 3; c++) s.box(u + r.range(-.1, .1), yy + .1, w0 + .04 + c * dp / 3, lu + r.range(-.1, .25), .06, dp / 3 - .06, r.pick(['warm', 'cream', 'warm']));
+          if (q < m) for (let v = 0; v < n; v++) if (rolls[z++ % 96] < p['scaffolds.brace']) { const f = v & 1; s.beam([X(v + f), yy + .1, w0 + dp + .05], [X(v + 1 - f), yy + L, w0 + dp + .05], .06, 'coral'); }
+          if (q < m && rolls[95] < p['scaffolds.net']) s.ghost(u, yy, w0 + dp + .12, lu + .2, L, .02, 'mint', .32);
+        });
+      }));
+      s.on(k, () => s.part('flagpoles', 'flag' + k, r => {
+        const t = r.f(), h = this.D('flagpoles.height', r), lean = this.D('flagpoles.lean', r) * Math.PI / 180, len = this.D('flagpoles.flag', r), flown = r.f() < p['flagpoles.flags'], shape = race(r, p['flagpoles.shape']) ?? 'rectangle', c = this.accent(r), u0 = r.f(), e = this.extents(i), [a, b] = this.span(e, k), u = lerp(a + .5, b - .5, u0), w = e[k] + .42, tip = [u, y + .3 + h * Math.cos(lean), w + h * Math.sin(lean)];
+        if (t >= p['flagpoles.amount'] || !this.fixtures(i, k).map.free(u - .2, u + .2, y, y + .8)) return;
+        s.group(OUT[k], .4, y + 1, 0, () => { s.box(u, y + .02, w - .3, .26, .3, .42, 'plum'); s.beam([u, y + .15, w], tip, .08, 'cream'); s.blob(...tip, .19, 'orange'); if (flown) { const back = shape === 'banner' ? .1 : len * .33; s.flag(u, tip[1] - back * Math.cos(lean) - .06, tip[2] - back * Math.sin(lean), shape === 'streamer' ? len * 1.8 : len, len * (shape === 'streamer' ? .22 : shape === 'banner' ? .5 : .62), shape, c, p['flagpoles.wind']); } });
+      }));
+    }
+    return s;
+  }
+
+  storey(i) {
+    const { p, seed } = this, y = i * H, root = new Rng(seed, 's', i), s = new Sketch(root, 0, y), r = root.fork('plan'), band = new Rng(seed, 'band', Math.floor(i / 2));
+    const e = this.extents(i), sl = .34, fy = y + sl, fh = H - sl, q = this.plan(i), share = p['windows.style'], wrapShare = share.wraparound / (Object.values(share).reduce((a, b) => a + b, 0) || 1);
+    const kind = r.weighted({ room: 6.2, terrace: 4.2, open: 2.7, band: 2, machine: 1.6 }), wrapRoll = r.f();
+    const [hotAt, hot, tintAt, tint, slabAt, slabHue, slabNeutral] = [r.f(), this.accent(r), r.f(), r.pick(['mint', 'pink', 'mint', 'blue']), r.f(), r.pick(['mint', 'pink', 'coral']), r.weighted({ cream: 5, light: 3, mauve: 1 })];
+    const isHot = hotAt < .2 * p.accent, neutral = band.weighted({ cream: 3.4, light: 2.4, warm: 2, mauve: 2, sage: 2.6, slate: 1.6, plum: 1.2 }), base = isHot ? hot : tintAt < .2 * p.accent ? tint : neutral;
+    const dark = ['slate', 'plum'].includes(base), trimAt = r.f(), trim = dark || trimAt < .7 ? 'cream' : 'light', slabRole = isHot ? 'cream' : slabAt < .28 * p.accent ? slabHue : slabNeutral;
+    /* radii are a share of the largest that fits this storey */
+    const most = Math.min(e[0] + e[2], e[1] + e[3]) / 2, R = q.floor * most, RS = q.slab * most, C = (d, ext = e, rad = R) => new Contour(ext.map(v => v + d), rad ? Math.max(.03, rad + d * (rad > .3)) : 0), over = kind === 'band' ? .7 : .32, edge = C(over, e, RS), inset = Math.max(R, RS) * .3;
+    const deck = (k, w0, w1) => { const [a, b] = this.span(e, k), pad = Math.max(1, RS * .8); return { a: a + pad, b: b - pad, w0, w1 }; };
+
+    s.as('slabs', () => { s.plate(edge, y, sl, slabRole, { mat: MAT.tile }, .1); if (r.chance(.4)) s.plate(C(.1, e, RS), y - .16, .16, 'plum'); });
+    const terrace = kind === 'terrace';
+    this.edge(s, 'slab', edge, y + .1, 0, edge.P, { top: false });
+
+    if (kind === 'room' || terrace) {
+      const room = [...e], cuts = [], k0 = r.int(0, 3), two = r.chance(.55), depth = [r.range(1.9, 2.9), r.range(1.9, 2.9)];
+      if (terrace) { cuts.push(k0); if (two) cuts.push((k0 + 1) % 4); cuts.forEach((k, n) => room[k] -= depth[n]); }
+      const body = C(0, room), covered = {}, crownAt = r.f(), crown = r.pick(['cream', 'plum', this.accent(r)]), skin = r.chance(.72) ? MAT.panel : MAT.groove;
+      s.as('walls', () => { s.plate(body, fy, fh, base, { mat: skin }, .02); if (crownAt < .35) s.plate(C(.08, room), fy + fh - .5, .35, crown); });
+      if (wrapRoll < wrapShare * 2.6 * Math.min(1, p['windows.amount'] * 1.25)) s.part('windows', 'wrap', r => {
+        const n = terrace ? 2 : +r.weighted({ 2: 3, 3: 3 }), a = terrace ? k0 : r.int(0, 3), z = (a + n - 1) % 4, tall = clamp(this.D('windows.height', r) * 1.25, .4, fh - .5), frame = this.D('windows.frame', r), yy = fy + (fh - tall) * r.range(.45, .6), glow = this.lit(r), [a0, a1] = this.span(room, a), [z0, z1] = this.span(room, z), ua = lerp(a0 + R + .3, a1 - R - .8, r.range(0, .55)), uz = lerp(z0 + R + .8, z1 - R - .3, r.range(.45, 1)), role = r.pick([trim, trim, 'cream', this.accent(r)]), qw = this.Q('windows.round', r);
+        s.wrapWindow(body, [a, ua], [z, uz], yy, tall, { cut: qw * tall / 2, trim: role, glow, frame });
+        for (let v = 0; v < n; v++) covered[(a + v) % 4] = [v ? -99 : ua - .4, v === n - 1 ? uz + .4 : 99];
+      });
+      for (let k = 0; k < 4; k++) {
+        const [a, b] = this.span(room, k), c = covered[k], lo = a + body.R * .75 + .1, hi = b - body.R * .75 - .1;
+        if (!c) this.facade(s, k, lo, hi, fy, fh, room[k], trim);
+        else { if (c[0] - lo > 1.2) this.facade(s, k, lo, c[0], fy, fh, room[k], trim); if (hi - c[1] > 1.2) this.facade(s, k, c[1], hi, fy, fh, room[k], trim); }
+        s.on(k, () => s.part('ledges', 'ledge' + k, r => {
+          const t = r.f(), d = this.D('ledges.depth', r), th = this.D('ledges.thick', r), lu = Math.min(this.D('ledges.length', r), hi - lo), wrap = r.f() < p['ledges.wrap'], qe = this.Q('ledges.round', r), at = r.f(), yy = fy + r.pick([.5, .62, fh - .5, fh - .35]), c = r.pick([trim, 'cream', 'plum', this.accent(r)]);
+          if (t >= p['ledges.amount'] || lu < .4) return;
+          if (wrap) { const m = body.grow(d / 2), s0 = m.at(k, lerp(lo, hi, .3 + at * .4)); s.band(m, yy, th, s0, s0 + this.D('ledges.length', r) * 1.4, d, c); }
+          else s.rbox(lerp(lo + lu / 2, hi - lu / 2, at), yy, room[k] - d, lu, th, 2 * d, c, qe * d, 'y', {}, Math.min(.04, th * .3));
+        }));
+      }
+      this.edge(s, 'foot', C(.3, room), fy, 0, C(.3, room).P, { inset: .14, hang: false });
+      if (cuts.length) {
+        const kA = cuts[0], kB = cuts.at(-1), rc = C(.2, e, RS), ends = c => c.between([kA + 3, room[kA]], [kB + 1, -room[kB]]);
+        this.railing(s, 'rail', rc, fy, ...ends(rc)); this.edge(s, 'deck', C(.1, e, RS), fy, ...ends(C(.1, e, RS)), { hang: false });
+        for (const k of cuts) s.on(k, () => s.scope('deck' + k, () => {
+          const d = deck(k, room[k], e[k]), m = (d.w0 + d.w1) / 2;
+          for (let n = 0; d.a + n * 2.1 < d.b; n++) { const u = d.a + n * 2.1; s.scope('f' + n, r => { const t = r.f(), v = u + r.range(0, .7); if (t < p['extras.furniture']) this.sofa(s, 'sofa', v, fy, lerp(d.w0, d.w1, .42)); }); }
+          s.part('tanks', 'tank', r => { const t = r.f(), z = this.scale(r), u = lerp(d.a, d.b, r.f()); if (t < p['extras.tanks'] * .5) s.tank(u, fy, d.w0 + .65 * z, 1.05 * z, 1.7 * z, r.pick(['cream', 'sage', 'mint', 'orange'])); });
+          this.roofHatch(s, 'hatch', lerp(d.a, d.b, .72), fy, m, 1.6); this.deckPlants(s, 'g', d.a - .4, d.b + .4, fy, d.w0, d.w1 - .35);
+          this.crowd(s, 'crowd', k, d.a - .3, d.b + .3, m, d.w1 - .45, fy, y);
+        }));
+      }
+    } else if (kind === 'open') {
+      const din = r.range(1.6, 2.3), core = e.map(v => v - din), cc = C(0, core, R * .7), role = r.pick(['plum', 'slate', 'mauve']), bays = r.int(1, 3), rc = C(.2, e, RS);
+      s.as('walls', () => s.plate(cc, fy, fh, role, { mat: MAT.panel, glow: this.lit(root.fork('glow')) * .5 }, .02));
+      this.railing(s, 'rail', rc, fy, 0, rc.P); this.edge(s, 'deck', C(.1, e, RS), fy, 0, C(.1, e, RS).P, { hang: false });
+      for (let k = 0; k < 4; k++) {
+        const [a, b] = this.span(core, k); this.facade(s, k, a + cc.R * .75 + .1, b - cc.R * .75 - .1, fy, fh, core[k], trim);
+        s.on(k, () => s.scope('deck' + k, () => {
+          const [a, b] = this.span(e, k), i0 = .3 + inset, d = deck(k, core[k], e[k]);
+          s.as('walls', () => { for (let q = 0; q < bays; q++) { const u = lerp(a + i0, b - i0, q / bays), w = e[k] - (q ? .3 : i0); R > .3 ? s.cyl(u, fy, w, .36, fh, trim) : s.box(u, fy, w - .16, .32, fh, .32, trim); } });
+          for (let n = 0; d.a + n * 1.9 < d.b; n++) s.scope('f' + n, r => { const t = r.f(); if (t < p['extras.furniture']) this.sofa(s, 'sofa', d.a + n * 1.9, fy, e[k] - .95); });
+          this.deckPlants(s, 'g', d.a - .3, d.b + .3, fy, d.w0, d.w1 - .3); this.crowd(s, 'crowd', k, d.a - .3, d.b + .3, e[k] - 1.2, e[k] - .5, fy, y, .8);
+        }));
+      }
+    } else if (kind === 'band') {
+      const c = slabAt < .3 + .4 * p.accent ? hot : slabNeutral, core = C(-.55), out = C(.62, e, RS), lid = C(.72, e, RS), step = r.range(.8, 1.5);
+      s.as('slabs', () => { s.plate(out, fy, 1.15, c, { mat: MAT.panel }, .16); s.plate(lid, fy + 1.15, .14, 'cream', { mat: MAT.tile }, .05); });
+      s.as('windows', () => { s.plate(core, fy + 1.2, fh - 1.2, 'void', { mat: MAT.glass, glow: this.lit(root.fork('glow')) * .7 }, .02); const m = core.grow(.05), n = Math.round(m.P / step); for (let q = 0; q < n; q++) s.band(m, fy + 1.2, fh - 1.2, q / n * m.P, q / n * m.P + .1, .12, trim); });
+      for (let k = 0; k < 4; k++) s.on(k, () => { const [a, b] = this.span(e, k), pad = 1 + RS * .6; for (let n = 0; a + pad + n * 1.5 < b - pad + .3; n++) s.part('windows', `w${k}.${n}`, r => { const t = r.f(), v = r.pick([.3, .4, .8]), glow = this.lit(r), qw = this.Q('windows.round', r); if (t < p['windows.amount'] * .7) s.window(a + pad + n * 1.5, fy + .4, e[k] + .62, v, .4, { glow, cut: qw * Math.min(v, .4) / 2, frame: .08 }); }); });
+      this.edge(s, 'lip', lid, fy + 1.27, 0, lid.P);
+    } else {
+      const core = e.map(v => v - 1.1), role = r.pick(['void', 'plum']), rc = C(.2, e, RS);
+      s.as('walls', () => s.plate(C(0, core, R * .7), fy, fh, role, { mat: MAT.groove }, .02));
+      this.railing(s, 'rail', rc, fy, 0, rc.P); this.edge(s, 'deck', C(.1, e, RS), fy, 0, C(.1, e, RS).P, { hang: false });
+      for (let k = 0; k < 4; k++) s.on(k, () => {
+        const [a, b] = this.span(core, k), w = core[k], pad = .6 + R * .3;
+        for (let n = 0; a + pad + n * 1.25 < b - pad + .1; n++) s.scope(`g${k}.${n}`, r => {
+          const u = a + pad + n * 1.25, c = r.pick(['light', 'mauve', 'coral', 'sage', 'orange']), glow = this.lit(r), what = race(r.fork('w'), { tanks: 3 * p['extras.tanks'], pipes: 1.8 * Math.sqrt(p['pipes.amount']), vents: 1.4 * Math.sqrt(p['vents.amount']), box: 2.4 * p.clutter, shelf: p.clutter, empty: 1.6 }), draw = r.fork('draw');
+          if (what === 'tanks') s.part('tanks', 't', r => { const z = this.scale(r); s.tank(u, fy, w + .62, Math.min(1.15, r.range(.9, 1.1) * z), Math.min(2.2, r.range(1.3, 1.8) * z), r.pick(['cream', 'sage', 'mint', 'orange'])); });
+          if (what === 'pipes') s.part('pipes', 'p', r => { const d = clamp(this.D('pipes.width', r) * 1.2, .08, .5), prof = this.Q('pipes.profile', r), bq = this.Q('pipes.bend', r), h0 = fy + r.range(.4, .9), h1 = fy + r.range(1.7, 2.3), o = { R: prof * d / 2, bend: bq ? lerp(d * .55, .5, bq) : 0 }; s.tube([[u - .45, h0, w - .1], [u - .45, h0, w + .5], [u - .45, h1, w + .5], [u + .45, h1, w + .5], [u + .45, h0 + .3, w + .5], [u + .45, h0 + .3, w - .1]], d, c, o); });
+          if (what === 'vents') s.part('vents', 'v', r => this.vents(s, r, u, fy, w, 1.2, fh));
+          if (what === 'box') { s.rbox(u, fy + .1, w, 1, draw.range(.8, 2.2), draw.range(.5, .85), draw.pick(['slate', 'mauve', 'warm', 'light']), p['round.acc'].c * .25, 'y', { mat: draw.chance(.5) ? MAT.louvre : MAT.panel }); s.box(u, fy + .5, w, .5, .24, .9, 'void', { glow, cut: .08 }); }
+          if (what === 'shelf') for (let q = 0; q < 4; q++) s.rbox(u, fy + .3 + q * .55, w - .1, .8, .1, .65, 'mauve', .2);
+        });
+      });
+    }
+    for (let k = 0; k < 4; k++) s.on(k, () => {
+      for (const f of this.fixtures(i, k).out) s.part(f.kind, f.kind + k + f.u.toFixed(3), () => { s.r = f.r; this[f.kind === 'pods' ? 'pod' : f.kind === 'balconies' ? 'balcony' : f.kind === 'signs' ? 'sign' : 'wash'](s, k, e, y, f, f.r); });
+      s.part('antennas', 'ant' + k, r => { const t = r.f(), z = this.scale(r), [a, b] = this.span(e, k), u = lerp(a + .4, b - .4, r.f()); if (t < p['extras.antennas'] * .3) s.group(OUT[k], .4, y + 1, 0, () => { s.box(u, y + .06, e[k], .12, .12, .6, 'plum'); s.antenna(u, y + .1, e[k] + .55, z); }); });
+    });
+    return s;
+  }
+
+  /** Roof of a pod or bay: whatever the extras and plants allow. */
+  roof(s, u, y, w, lu, d) {
+    const { p } = this;
+    s.part('ac', 'rac', r => { const t = r.f(), z = this.scale(r), q = this.Q('extras.acRound', r); if (t < p['extras.ac'] && lu > 1.6) s.aircon(u - lu * .2, y + .08, w + .3, z, q * .31); });
+    s.part('vents', 'rvent', r => { const t = r.f(), d = clamp(this.D('vents.width', r) * .32, .12, .4), h = r.range(.5, 1.2), c = r.pick(['light', 'coral', 'sage']), style = race(r, p['vents.style']); if (t > p['vents.amount'] || lu < 1.2) return; const v = u + lu * .28; style === 'cap' || style === 'fan' ? (s.cyl(v, y, w + .4, d, h * .7, c), s.cyl(v, y + h * .7, w + .4, d * 1.9, .08, c), s.blob(v, y + h * .7 + .1, w + .4, d * 1.85, c, {}, .45)) : s.tube([[v, y, w + .4], [v, y + h, w + .4], [v, y + h, w + .4 + d * 2.6], [v, y + h - d * 1.8, w + .4 + d * 2.6]], d, c, { bend: d * 1.2 }); });
+    s.part('antennas', 'rant', r => { const t = r.f(), z = this.scale(r); if (t < p['extras.antennas']) s.antenna(u - lu * .32, y, w + .25, z); });
+    this.roofHatch(s, 'rh', u + lu * .02, y, w + d * .55, Math.min(1.3, d * .8)); this.deckPlants(s, 'rg', u - lu / 2 + .3, u + lu / 2 - .3, y, w + .3, w + d - .35);
+  }
+  pod(s, k, e, y, { u, lu, h, d, bay, y0: py }, r) {
+    const { p } = this, w = e[k] - .1, gs = r.range(.3, 1), hueAt = r.f(), hue = this.accent(r), plain = r.pick(['cream', 'light', 'sage', 'warm', 'slate']), glow = this.lit(r), q = this.Q('pods.round', r), split = r.chance(.35), wq = this.Q('windows.round', r), frame = this.D('windows.frame', r), skin = hueAt < .2 + .45 * p.accent ? hue : plain, f = w + d;
+    s.group(OUT[k], gs, y, d * .72 * p['pods.move'], () => {
+      if (!bay) {
+        const R = q * Math.min(lu, h) / 2, cut = (l, t) => Math.min(l, t) / 2 * Math.max(q * .92, wq * .6), pane = (v, l) => s.window(v, py + .4, f - .04, l, h - .8, { glow, cut: cut(l, h - .8), frame, bars: true });
+        s.rbox(u, py, w - 1.5, lu, h, d + 1.5, skin, R, 'w', { mat: MAT.panel }, .12); s.rbox(u, py - .09, f - .24, lu + .18, h + .18, .2, 'cream', R && R + .09, 'w'); s.rbox(u, py - .06, w + .1, lu + .12, h + .12, .16, 'cream', R && R + .06, 'w');
+        s.as('windows', () => { if (split && lu > 2.8) for (const v of [-1, 1]) pane(u + v * lu * .23, lu * .46 - .5); else pane(u, lu - .8);
+          const z = Math.min(.9, h - 2 * R - .2, d - .5); if (z > .35) for (const v of [1, 3]) s.on(k + v, () => s.window((v === 1 ? -1 : 1) * (w + d * .5), py + h / 2 - z / 2, (v === 1 ? u : -u) + lu / 2, z, z, { glow, cut: wq * z / 2, frame })); });
+        const flat = lu - 2 * R * .8; if (flat > .9) this.roof(s, u, py + h, w, flat, d);
+        const c = Contour.local(k, u - lu / 2 + R * .8, u + lu / 2 - R * .8, w, f, .05); this.edge(s, 'vine', c, py + h - R * .15, ...c.between([k, -99], [k, 99]), { top: false });
+      } else {
+        const Rb = q * Math.min(lu / 2, d), c = Contour.local(k, u - lu / 2, u + lu / 2, w - 1.2 - Rb, f, Rb), lid = c.grow(.12), rows = h > 3.4 ? 2 : 1, tall = (h - .5 - .4 * rows) / rows;
+        s.plate(c, py, h, skin, { mat: MAT.panel }, .05); s.plate(lid, py + h, .2, 'cream', { mat: MAT.tile }, .07); s.plate(lid, py - .18, .2, r.pick(['cream', 'plum', 'cream']), {}, .07);
+        s.as('windows', () => { for (let v = 0; v < rows; v++) s.wrapWindow(c, [k + 3, w + .25], [k + 1, -(w + .25)], py + .45 + v * (tall + .4), tall, { cut: wq * tall / 2, glow, frame }); });
+        this.roof(s, u, py + h + .2, w, lu - Rb * .6, d); this.edge(s, 'vine', lid, py + h + .1, ...lid.between([k + 3, w], [k + 1, -w]), { top: false });
+      }
+    });
+  }
+  balcony(s, k, e, y, { u, lu, d }, r) {
+    const { p } = this, w = e[k] - .1, hueAt = r.f(), base = r.weighted({ cream: 3, light: 2, mint: 1 }), hue = this.accent(r), q = this.Q('balconies.round', r), awn = r.f() < p['balconies.awning'], seat = r.f() < p['balconies.furniture'], R = q * Math.min(d + .1, lu / 2), c = Contour.local(k, u - lu / 2, u + lu / 2, w - .5 - R, w + d, R), rc = c.grow(-.08), ends = [[k + 3, w + .1], [k + 1, -w - .1]];
+    s.group(OUT[k], r.range(.2, .7), y, 0, () => {
+      s.plate(c, y + .02, .3, hueAt < .25 * p.accent ? 'pink' : base, { mat: MAT.tile }, .09); this.railing(s, 'rail', rc, y + .32, ...rc.between(...ends));
+      for (const v of [-1, 1]) s.box(u + v * lu * .3, y - .5, w, .12, .5, .7, 'plum');
+      if (seat) this.sofa(s, 'sofa', u, y + .32, w + d * .5);
+      this.edge(s, 'e', c, y + .3, ...c.between(...ends)); this.scatter(s, 'planters', 'pp', u - lu / 2 + .4 + R * .3, u + lu / 2 - .4 - R * .3, (v, z, role, r) => this.pot(s, v, y + .32, w + d - .5, z * .85, role, r));
+      if (awn) for (let v = 0; v < 5; v++) s.box(u + (v - 2) * lu / 5, y + 2.75, w, lu / 5, .09, 1.3, v & 1 ? 'cream' : hue, { gw: -.32 });
+    });
+    this.crowd(s, 'crowd', k, u - lu / 2 + .4 + R * .3, u + lu / 2 - .4 - R * .3, w + .4, w + d * .6, y + .32, y, .7);
+  }
+  sign(s, k, e, y, { u, h, z }, r) {
+    const w = e[k] - .1, on = r.int(0, 1), hue = this.accent(r), q = this.Q('extras.signRound', r);
+    s.group(OUT[k], r.range(.3, .8), y, 0, () => { s.rbox(u, y + .4, w + .3, .28, h, 1.15 * z, hue, q * .575 * z, 'u', { mat: MAT.sign, glow: .22 * on }); for (const v of [.2, .8]) s.box(u, y + .4 + h * v, w - .2, .1, .1, .6, 'plum'); });
+  }
+  wash(s, k, e, y, { u, lu }, r) {
+    const w = e[k] - .1;
+    s.group(OUT[k], r.range(.3, .8), y, 0, () => {
+      for (const q of [-1, 1]) s.box(u + q * lu / 2, y + 2.3, w, .08, .08, 1.3, 'plum');
+      for (const q of [.6, 1.2]) { s.box(u, y + 2.32, w + q, lu, .04, .04, 'plum'); for (let v = -lu / 2 + .4; v < lu / 2 - .3; v += r.range(.55, .9)) { const l = r.range(.5, 1.1); s.box(u + v, y + 2.32 - l, w + q, r.range(.35, .6), l, .05, r.pick(['cream', 'pink', 'blue', 'coral', 'mint'])); } }
+    });
+  }
+
+  /** Features that span several storeys: fins, elevator shafts, drop lamps, construction planes. */
+  mega(j) {
+    const N = 8, { p, seed } = this, root = new Rng(seed, 'm', j), y = j * N * H, s = new Sketch(root, 0, y);
+    s.lifts = [];
+    for (let k = 0; k < 4; k++) s.on(k, () => {
+      s.part('fins', 'fin' + k, r => {
+        const t = r.f(), n = r.int(2, 5), o = r.range(0, 3) * H, u = r.pick([-1, 1]) * r.range(2.8, 4.2), hh = n * H, c = r.pick(['light', 'cream', 'mauve', 'pink', 'slate']), m = r.int(1, 3), g = r.f(), l = r.range(1.6, 2.9), q = this.Q('build.fin', r);
+        if (t < p['build.fins']) s.group(OUT[k], g, y + o, 0, () => { for (let v = 0; v < m; v++) s.rbox(u + v * .5, y + o + v * 1.1, 3.8, .34, hh, l - v * .3, c, q * (l - v * .3) / 2, 'u', { mat: MAT.groove }, .05); });
+      });
+      const l = this.lifts(j, k);
+      if (l) s.part('elevators', 'lift' + k, () => {
+        const top = l.y1, cw = l.cab, R = l.q * .16;
+        for (let q = 0; q < l.n; q++) { const yy = l.y0 + q * H; s.group(OUT[k], .2, yy, 0, () => {
+          s.rbox(l.u, yy, l.w - .1, Math.min(.85, cw * .6), H, .4, l.c, R, 'y', {}, .001); s.rbox(l.u, yy + .3, l.w - 1.8, .5, .34, 2, l.c, R, 'w');
+          if (l.tube) { for (const v of [-1, 1]) for (const a of [.32, cw + .45]) s.box(l.u + v * (cw / 2 + .12), yy, l.w + a - .05, .1, H, .1, 'cream'); s.box(l.u, yy, l.w + cw + .4, cw + .3, .1, .1, 'cream'); for (const v of [-1, 1]) s.box(l.u + v * (cw / 2 + .12), yy, l.w + .3, .1, .1, cw + .2, 'cream'); s.ghost(l.u, yy, l.w + .3, cw + .3, H, cw + .22, 'mint', .16); }
+        }); }
+        s.group(OUT[k], .2, top, 0, () => s.rbox(l.u, top, l.w - .2, cw * .8, .3, l.tube ? cw + .9 : .7, 'cream', l.q * .3));
+        for (let n = 0; n < p['elevators.cabs']; n++) s.lifts.push({ ...l, w: l.w + .32, seed: (l.seed + n / p['elevators.cabs']) % 1, y1: top - 2.6 });
+      });
+      s.scope('drop' + k, r => { for (let q = 0; q < 3; q++) { const t = r.f(), u = r.range(-5, 5), l = r.range(4, 9), yy = y + r.range(6, 20); if (t < p['extras.drops']) s.group([0, 0], .4, yy, 0, () => { s.box(u, yy - l, 6.7, .04, l, .04, 'plum'); s.blob(u, yy - l, 6.72, .3, 'coral', { glow: 1 }); }); } });
+      const g = p.drafting;
+      s.as('drafting', () => {
+        s.scope('plane' + k, r => { const t = r.f(); if (t < .65 * g) s.ghost(r.range(-3, 3), y + r.range(0, 10), r.range(6.5, 9.5), r.range(4, 9), r.range(7, 20), .02, r.pick(['cream', 'mint', 'pink']), .13); });
+        s.scope('line' + k, r => { const t = r.f(); if (t < .5 * g) s.ghost(r.range(-8, 8), y + r.range(-8, 0), r.range(8, 12), .02, 40, .02, 'cream', 0); });
+        for (let q = 0; q < 3; q++) s.scope(`tile${k}.${q}`, r => { const t = r.f(), l = r.range(1, 3.4); if (t < .8 * g) s.ghost(r.range(-9, 9), y + r.range(0, N * H), r.range(8, 13), l, r.chance(.3) ? l * .6 : .1, l, r.pick(['cream', 'coral', 'mint']), r.chance(.3) ? .35 : .05); });
+      });
+    });
+    s.part('drafting', 'prism', r => { const t = r.f(), w = r.range(7, 9); if (t < .8 * p.drafting) s.ghost(0, y + r.range(-4, 4), -w, 2 * w, N * H * r.range(.6, 1.1), 2 * w, 'cream', .025); });
+    return s;
+  }
+
+  flank(j, side) {
+    const FH = 12.8, { p } = this, root = new Rng(this.seed, 'f', side, j), c = new Rng(this.seed, 'fc', side), y = j * FH, s = new Sketch(root, side, y), W = c.range(4.2, 5.4), skin = c.pick(['mauve', 'light', 'warm', 'slate']), lane = c.int(0, 2), Rf = Math.min(this.Q('build.floor', c) * W, 1.6);
+    s.as('walls', () => s.rbox(0, y, -W, 2 * W, FH, 2 * W, skin, Rf, 'y', { mat: MAT.groove, tint: 0 }, .001));
+    for (const k of [0, 1]) s.on(k, () => {
+      [-.56, 0, .56].forEach((v, q) => {
+        const u = v * W;
+        if (q === lane) for (let f = 0; f < 4; f++) s.scope(`${k}.${f}`, r => {
+          const yy = y + f * H, t = r.weighted({ slot: 5, box: 2.6, blank: .6, balcony: 1.6 }), cc = this.accent(r), glow = this.lit(r), wq = this.Q('windows.round', r), qb = this.Q(t === 'box' ? 'pods.round' : 'balconies.round', r), pane = (u, y, w, a, b) => s.as('windows', () => s.window(u, y, w, a, b, { glow, cut: wq * Math.min(a, b) / 2, bars: true }));
+          s.box(u, yy, W, 2.4, H, .14, 'light', { mat: MAT.panel });
+          if (t === 'slot') pane(u, yy + .5, W + .14, 1.5, 2.1);
+          if (t === 'box') s.as('pods', () => { const R = qb * 1.2; s.rbox(u, yy + .3, W - .6, 2.6, 2.4, 2.3, cc, R, 'w', { mat: MAT.panel }, .1); s.rbox(u, yy + .22, W + 1.46, 2.76, 2.56, .2, 'cream', R && R + .08, 'w'); s.as('windows', () => s.window(u, yy + .75, W + 1.68, 1.7, 1.5, { glow, cut: Math.max(wq, qb) * .7, bars: true })); });
+          if (t === 'balcony') { pane(u, yy + .5, W + .14, 1.5, 2.1); s.as('balconies', () => { const R = qb * 1.4, b = Contour.local(k, u - 1.4, u + 1.4, W - .2 - R, W + 1.4, R), rc = b.grow(-.08), ends = [[k + 3, W], [k + 1, -W]]; s.plate(b, yy + .1, .25, 'cream', { mat: MAT.tile }, .08); this.railing(s, 'rail', rc, yy + .35, ...rc.between(...ends)); this.edge(s, 'e', b, yy + .32, ...b.between(...ends)); }); }
+        }); else s.part('fins', `fin${k}.${q}`, r => { const t = r.f(), l = r.range(.6, 1.6); if (t < p['build.fins']) s.rbox(u, y + r.range(0, 5), W - .3, l, r.range(3, 7), .8, r.pick(['plum', 'mauve', 'light']), this.Q('build.fin', r) * l / 2, 'w', { mat: MAT.groove }); });
+      });
+      s.scope('belt' + k, r => {
+        const t = r.f(), yy = y + r.range(0, FH), t2 = r.f(), u = r.range(-W + 1, W - 1);
+        if (t < .15 + p['ledges.amount']) { s.as('ledges', () => s.rbox(0, yy, W - .4, 2 * W + .6, .4, .8, 'light', this.Q('ledges.round', r) * .2, 'w')); const c = Contour.local(k, -W, W, 0, W + .4, .1); this.edge(s, 'v', c, yy + .2, ...c.between([k, -99], [k, 99]), { top: false }); }
+        s.part('pipes', 'pipe', r => { const d = clamp(this.D('pipes.width', r) * 1.4, .1, .7), prof = this.Q('pipes.profile', r), bq = this.Q('pipes.bend', r), o = W + d + .1; if (t2 < Math.sqrt(p['pipes.amount']) * 1.4) { s.tube([[u, y + 1, W - .2], [u, y + 1, o], [u, y + FH - 1, o], [u, y + FH - 1, W - .2]], d, 'light', { R: prof * d / 2, bend: bq ? lerp(d * .55, 1, bq) : 0 }); for (let v = y + 2; v < y + FH - 2; v += 1.6) s.box(u, v, W, d * 1.6, .1, d + .1, 'light'); } });
+      });
+    });
+    return s;
+  }
+
+  skyline(j, layer) {
+    const BH = layer === 3 ? 14 : 18, root = new Rng(this.seed, 'b', layer, j), y = j * BH, s = new Sketch(root, layer, y);
+    s.as('skyline', () => { for (let c = -11; c <= 11; c++) s.scope(c, r => {
+      const cr = new Rng(this.seed, 'bc', layer, c), sx = (c + cr.range(-.4, .4)) * (layer === 3 ? 10.5 : 9), g = cr.range(-14, 14), gone = cr.chance(layer === 3 ? .5 : .3);
+      const x = (g + sx) * Math.SQRT1_2, z = (g - sx) * Math.SQRT1_2, W = cr.range(2.6, 5), yy = y + cr.range(0, BH), role = cr.pick(['cream', 'light', 'sage', 'warm']), qf = this.Q('build.far', cr), Rc = qf * W;
+      if (gone || !r.chance(.86)) return;
+      s.rbox(x, yy, z - W, 2 * W, BH, 2 * W, role, Rc, 'y', { tint: 0 }, .1);
+      for (let q = 0; q < 4; q++) s.scope(q, r => {
+        const t = r.f(), w = r.range(1.2, W - Rc * .5), k = r.int(0, 1), o = r.range(-1, 1) * Math.max(0, W - w - Rc * .6), hh = r.range(1.5, 8), d = r.range(.6, 2.4), by = yy + r.range(0, BH - 2), c = r.pick([role, 'light']), Rb = this.Q('build.far', r) * Math.min(w, hh / 2);
+        if (t < .65) s.rbox(k ? x + W + d / 2 - .5 : x + o, by, k ? z + o - w : z + W - 1, k ? d + 1 : 2 * w, hh, k ? 2 * w : d + 1, c, Rb, k ? 'u' : 'w');
+      });
+      if (layer === 3) for (let q = 0; q < 4; q++) s.scope('w' + q, r => {
+        const t = r.f(), k = r.chance(.5), o = r.range(-1, 1) * (W - 1 - Rc), by = yy + r.range(0, BH - 3), glow = this.lit(r), cut = this.Q('windows.round', r) * .5;
+        if (t < .7 && Rc < W * .8) s.rbox(k ? x + W : x + o, by, k ? z + o - .5 : z + W - .1, k ? .2 : 1, 1.8, k ? 1 : .2, 'slate', cut, k ? 'u' : 'w', { glow }, .001);
+      });
+    }); });
+    return s;
+  }
+}
+
+/* ───────────────────────── shaders ───────────────────────── */
+const COMMON = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2DShadow;
+float h11(float n){return fract(sin(n*127.1+3.7)*43758.5453);}
+float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  #define L(x,y) h21(mod(i+vec2(x,y),256.))
+  return mix(mix(L(0,0),L(1,0),f.x),mix(L(0,1),L(1,1),f.x),f.y);
+  #undef L
+}
+bool has(uvec2 m,int f){return f<32?((m.x>>uint(f))&1u)==1u:((m.y>>uint(f-32))&1u)==1u;}
+bool outside(vec2 uv,vec3 cut){if(cut.z<=0.)return false;vec2 d=abs(uv-cut.xy*.5)-cut.xy*.5+cut.z;return length(max(d,0.))>cut.z+.002&&min(d.x,d.y)>0.;}
+`;
+const PLACE = `${COMMON}
+layout(location=0) in vec3 aPos; layout(location=1) in vec4 aFace;
+layout(location=2) in vec4 i0; layout(location=3) in vec4 i1; layout(location=4) in vec4 i2; layout(location=5) in vec4 i3; layout(location=6) in vec4 i4; layout(location=7) in vec4 i5;
+uniform float uTime,uFront,uCam,uYaw; uniform vec2 uView,uTilt; uniform vec4 uLayer[5]; uniform int uShape;
+const float HP=1.57079633;
+struct Surf{vec3 p,q,n; vec2 uv; float top; vec3 cut;};
+float pulse(float s){float f=fract(uTime*.022+s*7.);return smoothstep(0.,.1,f)-smoothstep(.42,.52,f);}
+mat2 yaw(){float c=cos(uYaw),s=sin(uYaw);return mat2(c,-s,s,c);}
+vec3 grid(float c){return normalize(vec3(mod(c,3.),mod(floor(c/3.),3.),floor(c/9.))-1.);}
+vec2 corner(float j){j=mod(j,4.);return vec2(j<1.5?1.:-1.,j<.5||j>2.5?1.:-1.);}
+/* rounded-rectangle outline: arc length to position and normal, matching Contour on the CPU */
+void outline(float s,vec2 h,float R,out vec2 p,out vec2 n){
+  vec2 c=h-R; float A=2.*c.x,B=2.*c.y,L=HP*R; s=mod(s,2.*(A+B)+4.*L);
+  for(int k=0;k<4;k++){
+    float len=(k&1)==0?A:B;
+    if(s<=len+L||k==3){float t=float(k)*HP+min(max(0.,s-len)/L,1.)*HP; n=vec2(sin(t),cos(t)); float b=float(k)*HP; p=corner(float(k))*c+n*R-vec2(cos(b),-sin(b))*max(0.,len-s); return;}
+    s-=len+L;
+  }
+}
+float arcStart(float j,vec2 h,float R){float A=2.*(h.x-R),B=2.*(h.y-R),L=HP*R,k=mod(j,4.);return floor(j/4.)*(2.*(A+B)+4.*L)+A+(k>.5?L+B:0.)+(k>1.5?L+A:0.)+(k>2.5?L+B:0.);}
+vec3 lay(vec2 ab,float c,float axis){return axis<.5?vec3(c,ab.y,ab.x):axis<1.5?vec3(ab.x,c,ab.y):vec3(ab,c);}
+
+Surf shape(){
+  Surf s; vec3 h=i1.xyz; s.cut=vec3(0); s.top=0.;
+  if(uShape==2){
+    float ax=i5.y,R=i5.x,b=i5.z,lv=abs(aPos.z),sg=sign(aPos.z); vec2 hp=ax<.5?h.zy:ax<1.5?h.xz:h.xy; float ha=ax<.5?h.x:ax<1.5?h.y:h.z;
+    float t=(aPos.x+aPos.y)*HP; vec2 n=vec2(sin(t),cos(t)), p=lv>2.5?vec2(0):corner(aPos.x)*(hp-R)+n*(R-(lv>1.5?b:0.)); float c=sg*(lv>1.5?ha:ha-b);
+    s.q=lay(p,c,ax); s.n=aFace.x<.5?lay(n,0.,ax):aFace.x<1.5?normalize(lay(n,sg,ax)):lay(vec2(0),sg,ax);
+    float per=arcStart(aPos.x,hp,R)+aPos.y*HP*R;
+    if(aFace.x>1.5){s.uv=p+hp; s.top=ax>.5&&ax<1.5?1.:0.;} else s.uv=ax>.5&&ax<1.5?vec2(per,c+ha):vec2(per,c+ha).yx;
+  }else if(uShape==3){
+    float R=i5.x,L=HP*R,a=aPos.x<-.5?0.:arcStart(aPos.x,h.xz,R)+aPos.y*L; a=clamp(a,i5.y,i5.z);
+    vec2 p,n; outline(a,h.xz,R,p,n); float f=aFace.z;
+    p+=n*aFace.x*i5.w*.5; s.q=vec3(p.x,aFace.y*h.y,p.y);
+    s.n=f<.5?vec3(n.x,0,n.y):f<1.5?-vec3(n.x,0,n.y):f<2.5?vec3(0,1,0):f<3.5?vec3(0,-1,0):vec3(n.y,0,-n.x)*(f<4.5?-1.:1.);
+    s.uv=vec2(a-i5.y,s.q.y+h.y); s.cut=vec3(i5.z-i5.y,2.*h.y,i3.x);
+  }else if(uShape==4){
+    /* a bend between two of the 26 grid directions: swept arc, or a mitre when the bend radius is 0 */
+    vec3 a=grid(i5.x),b=grid(i5.y),t0=-a; float B=i5.z,R=i5.w,hw=h.x,c=clamp(dot(t0,b),-.999,.999),ph=acos(c),tn=sqrt((1.-c)/(1.+c));
+    vec3 n0=normalize(b-t0*c),r0=-n0,m=cross(t0,r0),r1=r0*cos(ph)+t0*sin(ph); float an=(aPos.x+aPos.y)*HP; vec2 n=vec2(sin(an),cos(an)),p=corner(aPos.x)*(hw-R)+n*R;
+    if(B>0.){float t=aPos.z*ph; vec3 rr=r0*cos(t)+t0*sin(t); s.q=a*B*tn+n0*B+rr*(B+p.x)+m*p.y; s.n=rr*n.x+m*n.y;}
+    else{float L=hw*tn; s.q=aPos.z<.01?a*L+r0*p.x+m*p.y:aPos.z>.99?b*L+r1*p.x+m*p.y:normalize(r0+r1)*p.x/cos(ph*.5)+m*p.y; s.n=(aFace.y<.5?r0:r1)*n.x+m*n.y;}
+    s.uv=vec2(0);
+  }else if(uShape==7){
+    /* bar along a free half-vector */
+    float L=length(h),hw=i5.x,R=i5.y,an=(aPos.x+aPos.y)*HP; vec3 T=h/L,m=abs(T.y)>.999?vec3(1,0,0):normalize(cross(T,vec3(0,1,0))),o=cross(m,T);
+    vec2 n=vec2(sin(an),cos(an)),p=abs(aPos.z)>1.5?vec2(0):corner(aPos.x)*(hw-R)+n*R; float e=sign(aPos.z);
+    s.q=T*L*e+m*p.x+o*p.y; s.n=aFace.x<.5?m*n.x+o*n.y:T*e; s.uv=vec2(0,L*(e+1.));
+  }else if(uShape==8){
+    float X=aPos.x,Y=aPos.y*2.-1.,len=2.*h.x,ht=2.*h.y,w=i5.z,ph=i5.y*6.283,sp=uTime*(1.2+5.*w); vec3 d=vec3(i3.x,0,i3.y),nn=vec3(-d.z,0,d.x); int k=int(i5.x+.5);
+    float along=k==2?X*(1.-.32*(1.-abs(Y))):X,open=k==1?1.-X*.96:1.;
+    if(k==3){float a=X*4.-sp*.6+ph; s.q=vec3(0,-along*len,0)+d*(Y*.5+.5)*ht+nn*sin(a)*len*X*.1*(.3+w); s.n=normalize(nn+vec3(0,cos(a)*.4*(.3+w),0));}
+    else{float sag=(1.-w)*(1.-w),a=X*(k==4?11.:6.)-sp+ph; s.q=d*along*len*(1.-.62*sag)+vec3(0,Y*.5*ht*open-sag*len*.75*pow(X,1.4)-X*len*.06,0)+nn*sin(a)*len*X*(.04+.12*w); s.n=normalize(nn-d*cos(a)*(.25+.6*w));}
+    s.uv=vec2(X,aPos.y);
+  }else{
+    vec3 v=aPos,n=aFace.xyz; if(uShape==1){if(i5.y<.5){v=v.yxz;n=n.yxz;}else if(i5.y>1.5){v=v.xzy;n=n.xzy;}}
+    s.q=v*h; s.n=n; vec3 l=s.q+h,a=abs(n); s.top=uShape==0&&a.y>.5?1.:0.;
+    s.uv=a.y>.5?l.xz:a.x>.5?l.zy:l.xy;
+    if(uShape==0){
+      if(i5.x>0.){vec2 z=i5.y<1.5?h.zy:i5.y<2.5?h.xz:h.xy; s.cut=vec3(2.*z,i5.x); if(a.y>.5||(i5.y<1.5?a.x:a.z)<.5)s.uv=i5.y<1.5?l.zy:l.xy;}
+      s.q.y+=i3.x*s.q.x+i3.y*s.q.z;
+    }
+  }
+  return s;
+}
+Surf place(){
+  Surf s=shape(); bool main=i3.w<.5;
+  float p=main?clamp((uFront-i4.w-i4.z*3.4-i2.w*1.5)/3.4,0.,1.):1., k=p-1., e=1.+2.4*k*k*k+1.4*k*k;
+  /* a negative slide amount is a lifetime: temporary works fold away once the crane has moved on */
+  if(i3.z<0.){float gone=clamp((uFront-i4.w+i3.z-i4.z*3.)/3.,0.,1.);p*=1.-gone;k=p-1.;e=1.+2.4*k*k*k+1.4*k*k;}
+  vec3 c=i0.xyz+s.q*smoothstep(0.,.35,p);
+  c.xz+=i4.xy*((1.-e)*7.-max(i3.z,0.)*pulse(i4.z)); c.y+=(1.-e)*1.6;
+  if(main){c.xz=yaw()*c.xz;s.n.xz=yaw()*s.n.xz;}
+  s.p=c+uLayer[int(i3.w)].xyz;
+  return s;
+}
+vec4 project(vec3 p){
+  float g=(p.x+p.z)*.70710678, y=p.y-uCam;
+  return vec4((p.x-p.z)*.70710678*uView.x,(y*uTilt.x-g*uTilt.y)*uView.y,-(g*uTilt.x+y*uTilt.y)/300.,1.);
+}`;
+const LIGHT = `uniform mat3 uSun; uniform vec3 uSunC; uniform float uSunR;
+vec3 lightSpace(vec3 p){vec3 l=uSun*p-uSunC;return vec3(l.xy/uSunR,-l.z/120.);}`;
+const FULL = `${COMMON} out vec2 vUv; void main(){vUv=vec2(gl_VertexID<<1&2,gl_VertexID&2);gl_Position=vec4(vUv*2.-1.,0,1);}`;
+const PALGLSL = `uniform vec3 uCol[29];
+#define SKY(i) uCol[i]
+#define INK uCol[5]
+#define SHADE uCol[6]
+#define DEEP uCol[7]
+#define LAMP uCol[8]
+#define ROLE(i) uCol[9+(i)]
+vec3 sky(float v){float t=clamp(1.-v,0.,1.)*4.;int i=int(min(t,3.));return mix(SKY(i),SKY(i+1),smoothstep(0.,1.,t-float(i)));}`;
+
+const SHADERS = {
+  shadow: [`${PLACE}${LIGHT} out vec2 vUv; flat out vec3 vCut; void main(){Surf s=place();vUv=s.uv;vCut=s.cut;gl_Position=i3.w>2.5?vec4(2.,2.,2.,1.):vec4(lightSpace(s.p),1.);}`,
+    `${COMMON} in vec2 vUv; flat in vec3 vCut; void main(){if(outside(vUv,vCut))discard;}`],
+  solid: [`${PLACE}${LIGHT}
+    uniform float uBaseY; out vec3 vN,vL; out vec2 vUv,vM; out float vDrop; flat out float fTop,vMoss,vHaze,vFeat; flat out vec4 vA; flat out vec2 vId; flat out vec3 vCut;
+    void main(){
+      vec3 raw=uShape==0?abs(aFace.xyz):vec3(0,0,1); Surf s=place(); vN=s.n; vUv=s.uv; vCut=s.cut; fTop=s.top;
+      vFeat=floor(i1.w/16.+.01); vA=vec4(i1.w-16.*vFeat,i2.x,i2.y,i2.z); float id=h11(i0.w*91.7+aFace.w*1.31); vId=vec2(fract(id*255.),id); vHaze=uLayer[int(i3.w)].w;
+      vec3 P=i0.xyz+s.q; P.y+=uBaseY; vM=fTop>.5?P.xz:vec2(uShape==2?s.uv.x+floor(i0.x+i0.z):raw.x>.5?P.z:P.x,P.y); vDrop=i1.y-s.q.y;
+      float thin=min(i1.x,min(i1.y,i1.z)); if(vFeat==11.)thin=1.; vMoss=(uShape==0||uShape==2)&&thin>.1&&i2.w<.5&&vA.w==0.&&(vA.x<4.5)&&true?1.:0.; if(uShape==2&&aFace.x<1.5&&(i5.y<.5||i5.y>1.5))vM=s.uv.yx+floor(i0.xz)+vec2(0,64.); if(uShape==5){vMoss=1.;vM=vec2(s.q.x-s.q.z,s.q.y)*1.5+vec2(i0.x+i0.z,P.y-s.q.y)*3.;}
+      vL=lightSpace(s.p+vN*.06); gl_Position=project(s.p);}`,
+  `${COMMON}${PALGLSL}
+    in vec3 vN,vL; in vec2 vUv,vM; in float vDrop; flat in float fTop,vMoss,vHaze,vFeat; flat in vec4 vA; flat in vec2 vId; flat in vec3 vCut;
+    uniform sampler2DShadow uShadow; uniform float uPx,uGlow,uGreen; uniform vec2 uIvy; uniform vec4 uIvyMix; uniform uvec2 uSolo,uHot; uniform int uShape;
+    layout(location=0) out vec4 oCol; layout(location=1) out vec4 oId; layout(location=2) out vec4 oMask;
+    /* overlapping leaf clumps; returns hash, lightness, edge */
+    bool leaves(vec2 m,out vec2 leaf){
+      float best=-1e9,lf=uShape==5?1.:uIvy.y,den=2.25/lf,pat=uShape==5?.111:.444*lf/uIvy.x; vec2 f=m*den,ic=floor(f);
+      for(int i=0;i<9;i++){
+        vec2 c=ic+vec2(i%3-1,i/3-1),k=vec2(c.x,mod(c.y,2304.)); float a=h21(k+vec2(fTop*31.,.5)),b=h21(k.yx*1.31+7.); vec2 o=c+.5+(vec2(a,b)-.5)*.7,d=f-o;
+        float drop=max(0.,vDrop-(o.y-f.y)/den), cov=.62*nz(k*pat)+.38*b+(fTop>.5?-.1:.24*smoothstep(0.,2.4,drop)-.06), r=(.62+.3*a)*clamp((uShape>4?9.:.08+.6*uGreen+.6*pow(uGreen,5.)-cov)*5.,0.,1.);
+        if(dot(d,d)<r*r){float z=fTop>.5?a:b*.7-c.y;if(z>best){best=z;leaf=vec2(a*.6+b*.4,(d.y-d.x*.6)/max(r,.2));}}
+      }
+      return best>-1e8;
+    }
+    void main(){
+      if(outside(vUv,vCut))discard;
+      int m=int(vA.x+.5),role=int(vA.y+.5); bool top=fTop>.5; float s=vId.y*97.;
+      vec2 uv=vUv, c=vec2(0),size=vec2(9),id=vId; float sub=-1.; int feat=int(vFeat+.5);
+      vec3 b=ROLE(role)*(1.+vA.z*.11);
+      if(m==1){
+        if(top){size=vec2(1.25);c=floor(uv/size);}
+        else{float row=floor(uv.y/1.07),w=1.5+1.1*h11(row+s);size=vec2(w,1.07);c=vec2(floor(uv.x/w+h11(row*3.+s)),row);}
+        float h=h21(c+s);b*=.94+.12*h;if(h>.93)b=mix(b,ROLE(0),role>4&&role<8?.12:.45);if(h<.05)b=mix(b,ROLE(5),.3);
+      }else if(m==2&&!top){size=vec2(.66);c=vec2(floor(uv.x/.66),0);b*=mod(c.x,2.)<1.?1.03:.93;}
+      else if(m==3&&top){size=vec2(1.5);c=floor(uv/size);b*=.96+.06*h21(c+s);}
+      else if(m==4&&!top){size=vec2(.21);c=vec2(0,floor(uv.y/.21));b*=mod(c.y,2.)<1.?1.08:.8;}
+      else if(m==5){float d=fract((uv.x+uv.y*.62)/2.6+s);b=mix(b,ROLE(4),.34*(step(.12,d)-step(.3,d))+.2*(step(.36,d)-step(.41,d)));b*=1.12-.1*uv.y;}
+      else if(m==6&&!top){vec2 g=uv/vec2(.29,.155);vec2 k=floor(g/vec2(4,5)),l=mod(floor(g),vec2(4,5));
+        if(l.x>.5&&l.y>.5&&h21(floor(g)+k*7.+s)>.42)b=ROLE(0);}
+      else if(m==7){float k=h11(vId.x*9.+2.); vec2 q=uv-vec2(.45,.5); bool alt=k<.35?mod(floor(uv.y*5.),2.)>.5:k<.6?length(q*vec2(1.5,1.))<.27:k<.8?uv.x<.32:max(abs(q.x)*.9,abs(q.y))>.38; if(alt){b=ROLE(0);sub=.7;}else sub=.2;}
+      if((uShape==5||uGreen>.02)&&vMoss>.5&&vHaze<.5){vec2 leaf;if(leaves(vM,leaf)){
+        float dk=smoothstep(.42,.9,leaf.x),pk=fract(leaf.x*37.31); int lr=uShape==5?role:pk<uIvyMix.x?13:pk<uIvyMix.y?16:pk<uIvyMix.z?17:pk<uIvyMix.w?18:19;
+        b=mix(ROLE(lr),lr==13?ROLE(14):ROLE(lr)*.8,dk)*(1.1+.2*leaf.y); if(uShape!=5)feat=32;
+        if(uShape!=5)id=vec2(.37+.2*fTop,.61); sub=.05+.9*leaf.x;}}
+      if(sub<0.)sub=min(size.x,size.y)*uPx>5.?.1+.8*h21(c*1.7+s*3.1):.5;
+      vec3 N=normalize(vN); if(uShape==8&&dot(N,vec3(.58,.57,.58))<0.)N=-N;
+      float d=dot(N,vec3(.176,.8,.576)), tone=uShape==5||uShape==6?floor(clamp(d*.7+.42,0.,.99)*4.)/3.4:smoothstep(-.12,.78,d);
+      vec3 t=vL*.5+.5; float sh=1.;
+      if(vHaze<.3&&all(greaterThan(t,vec3(0)))&&all(lessThan(t,vec3(1)))){sh=0.;for(int i=0;i<4;i++)sh+=texture(uShadow,vec3(t.xy+(vec2(i&1,i>>1)-.5)*.0004,t.z-.0006));sh*=.25;}
+      float lit=min(tone,1.)*(.26+.74*sh);
+      vec3 col=b*mix(SHADE*1.02,vec3(1.1,1.08,1.06),lit);
+      float g=vA.w*min(uGlow,1.); col=mix(col,LAMP*(1.02-.12*uv.y*float(!top)),g);
+      float hz=vHaze; if((uSolo.x|uSolo.y)!=0u&&!has(uSolo,feat)){hz=max(hz,.86);g=0.;}
+      oCol=vec4(col,g*min(uGlow,1.5)/1.5); oId=vec4(id,sub,hz); oMask=vec4(has(uHot,feat)?1.:0.);
+    }`],
+  glow: [FULL, `${COMMON} in vec2 vUv; out vec4 o; uniform sampler2D uTex; void main(){vec4 c=texture(uTex,vUv);o=vec4(c.rgb*c.a,1.);}`],
+  ink: [FULL, `${COMMON}${PALGLSL}
+    in vec2 vUv; out vec4 o; uniform sampler2D uColor,uId,uDepth,uBloom,uMask; uniform uvec2 uHot; uniform vec2 uRes,uDrift; uniform float uScale,uLine,uHand,uPx,uGlow;
+    float dep(vec2 p){return (texelFetch(uDepth,ivec2(clamp(p,vec2(0),uRes-1.)),0).r*2.-1.)*300.;}
+    vec4 idt(vec2 p){return texelFetch(uId,ivec2(clamp(p,vec2(0),uRes-1.)),0);}
+    void main(){
+      vec2 css=gl_FragCoord.xy/uScale, w=css*.045+uDrift;
+      vec2 p=gl_FragCoord.xy+(vec2(nz(w),nz(w+91.))-.5)*uHand*3.2*uScale+(vec2(nz(w*5.),nz(w*5.+37.))-.5)*uHand*.45*uScale;
+      float press=1.+(nz(w*.8+13.)-.5)*uHand*1.1, r=max(.75,uLine*uScale*press);
+      vec4 g=idt(p); float z=dep(p), haze=g.a, ink=0., front=z, fh=haze;
+      for(int i=0;i<8;i++){
+        float a=float(i)*.7853982+.39; vec2 q=p+vec2(cos(a),sin(a))*r*1.55; float zn=dep(q);
+        if(z-zn>3.){vec4 n=idt(q);if(zn<front){front=zn;fh=n.a;}ink=1.;}
+      }
+      const vec2 ax[4]=vec2[4](vec2(1,0),vec2(0,1),vec2(-1,0),vec2(0,-1));
+      for(int i=0;i<4;i++){
+        vec2 q=p+ax[i]*r*.85; vec4 n=idt(q);
+        if(any(greaterThan(abs(n.rg-g.rg),vec2(.002)))){float zn=dep(q);
+          if(z-zn>.12){if(ink<.95)ink=.95;if(zn<front){front=zn;fh=n.a;}} else if(i<2&&abs(zn-z)<=.12)ink=max(ink,.72);
+        }else if(i<2&&abs(n.b-g.b)>.003)ink=max(ink,.34);
+      }
+      float ao=0., rot=h21(gl_FragCoord.xy)*6.283;
+      if(haze<.7)for(int i=0;i<6;i++){
+        float a=rot+float(i)*2.4, l=uPx*(.35+1.5*float(i)/6.); vec2 v=vec2(cos(a),sin(a))*l;
+        ao+=max(0.,clamp(z-dep(p+v),-1.6,1.6)+clamp(z-dep(p-v),-1.6,1.6));
+      }
+      ao=clamp(ao/6.*.62,0.,.75)*(1.-haze);
+      float v=vUv.y; vec3 bg=sky(v);
+      vec4 tx=texelFetch(uColor,ivec2(clamp(p,vec2(0),uRes-1.)),0); vec3 col=z>299.?bg:tx.rgb;
+      if(z<=299.){
+        col*=mix(vec3(1.),SHADE*1.05,ao*(1.-tx.a));
+        col*=.965+.07*nz(w*.9+50.);
+        col=mix(col*DEEP*1.12,col,mix(smoothstep(-.2,.5,v),1.,clamp(haze+tx.a,0.,1.)));
+        float mist=haze+(1.-haze)*(.34*smoothstep(.3,-.05,v)+.2*haze);
+        col=mix(col,bg,mist);
+      }
+      float s=ink*(1.-fh*.78); col=mix(col,mix(INK,bg*.55,fh*.75),s*.93);
+      vec3 bl=vec3(0);for(int i=2;i<6;i++){float t=exp2(float(i))*2.;vec2 e=t/uRes*2.;
+        bl+=textureLod(uBloom,vUv+e,float(i)).rgb+textureLod(uBloom,vUv-e,float(i)).rgb+textureLod(uBloom,vUv+vec2(e.x,-e.y),float(i)).rgb+textureLod(uBloom,vUv+vec2(-e.x,e.y),float(i)).rgb;}
+      col=1.-(1.-min(col,1.))*(1.-.42*(1.-exp(-bl*.2*uGlow)));
+      if((uHot.x|uHot.y)!=0u){
+        float me=texelFetch(uMask,ivec2(clamp(p,vec2(0),uRes-1.)),0).r,edge=0.;
+        for(int i=0;i<12;i++){float a=float(i)*.5236; edge=max(edge,abs(me-texelFetch(uMask,ivec2(clamp(p+vec2(cos(a),sin(a))*1.9*uScale,vec2(0),uRes-1.)),0).r));}
+        vec3 hl=vec3(.10,.42,1.); col=mix(col,mix(hl,vec3(1),.35),.22*me); col=mix(col,hl,edge*(1.-me)*.95);
+      }
+      o=vec4(col,1);
+    }`],
+  ghost: [`${PLACE} out vec3 vQ; flat out vec3 fN,vH; flat out vec3 vG; uniform uvec2 uSolo;
+    void main(){Surf s=place();vQ=s.q+i1.xyz;fN=abs(aFace.xyz);vH=i1.xyz*2.;vG=vec3(i2.x,i2.z,(uSolo.x|uSolo.y)!=0u&&!has(uSolo,int(i1.w/16.+.01))?.15:1.);gl_Position=project(s.p);}`,
+  `${COMMON}${PALGLSL} in vec3 vQ; flat in vec3 fN,vH; flat in vec3 vG; out vec4 o; uniform float uLine,uScale;
+    void main(){vec2 u,h; if(fN.y>.5){u=vQ.xz;h=vH.xz;}else if(fN.x>.5){u=vQ.zy;h=vH.zy;}else{u=vQ.xy;h=vH.xy;}
+      vec2 e=min(u,h-u)/max(fwidth(u),1e-5); float l=1.-smoothstep(.4,1.4,min(e.x,e.y)/max(1.,uLine*uScale*.7));
+      if(min(h.x,h.y)<.05)l=.5;
+      vec3 c=ROLE(int(vG.x+.5)); o=vec4(mix(c*1.06,mix(c,INK,.55),l),mix(vG.y,.55,l)*vG.z);}`],
+  final: [FULL, `${COMMON} in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uOut; uniform float uSs;
+    void main(){vec2 d=.25/uOut*min(uSs,2.);vec3 c=(texture(uTex,vUv+d).rgb+texture(uTex,vUv-d).rgb+texture(uTex,vUv+vec2(d.x,-d.y)).rgb+texture(uTex,vUv+vec2(-d.x,d.y)).rgb)*.25;
+      vec2 q=vUv-.5;c*=1.-.16*pow(dot(q,q)*2.,1.6);c+=(h21(gl_FragCoord.xy)-.5)*.022;o=vec4(c,1);}`]
+};
+
+/* ───────────────────────── meshes ─────────────────────────
+   Seven floats per vertex. cube, cylinder, tuft and blob store position, normal and face id; round, wrap,
+   elbow, beam and flag store positions along a parametric surface that the vertex shader evaluates per instance. */
+const mesh = {
+  cube() {
+    const v = [], quad = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+    for (let a = 0; a < 3; a++) for (const s of [-1, 1]) for (const [p, q] of quad) {
+      const x = [0, 0, 0], n = [0, 0, 0]; x[a] = s; x[(a + 1) % 3] = p; x[(a + 2) % 3] = q; n[a] = s; v.push(...x, ...n, a * 2 + (s > 0));
+    }
+    return v;
+  },
+  cylinder(N = 14) {
+    const v = [], P = i => [Math.cos(i / N * TAU), Math.sin(i / N * TAU)];
+    for (let i = 0; i < N; i++) {
+      const [a, b] = [P(i), P(i + 1)], side = (p, y) => v.push(p[0], y, p[1], p[0], 0, p[1], 0);
+      side(a, -1); side(b, -1); side(b, 1); side(a, -1); side(b, 1); side(a, 1);
+      for (const y of [-1, 1]) v.push(0, y, 0, 0, y, 0, 2 + y, a[0], y, a[1], 0, y, 0, 2 + y, b[0], y, b[1], 0, y, 0, 2 + y);
+    }
+    return v;
+  },
+  /** (corner, turn within it, level) · (side/bevel/cap, 0, 0, id) */
+  round(K = 5) {
+    const v = [], cols = [];
+    for (let j = 0; j < 4; j++) for (let i = 0; i <= K; i++) cols.push([j, i / K]);
+    cols.push([4, 0]);
+    for (let c = 0; c + 1 < cols.length; c++) {
+      const [a, b] = [cols[c], cols[c + 1]];
+      for (const [l0, l1, kind] of [[-2, -1, 1], [-1, 1, 0], [1, 2, 1]]) for (const [p, l] of [[a, l0], [b, l0], [b, l1], [a, l0], [b, l1], [a, l1]]) v.push(...p, l, kind, 0, 0, 0);
+      for (const s of [-1, 1]) for (const [p, l] of [[a, 3], [a, 2], [b, 2]]) v.push(...p, l * s, 2, 0, 0, 1.5 + s / 2);
+    }
+    return v;
+  },
+  /** (corner, turn, 0) · (out, up, face, id); two laps so a band can cross the starting point */
+  wrap(K = 5) {
+    const v = [], cols = [[-1, 0]];
+    for (let j = 0; j < 8; j++) for (let i = 0; i <= K; i++) cols.push([j, i / K]);
+    const faces = [[[1, -1], [1, 1]], [[-1, -1], [-1, 1]], [[-1, 1], [1, 1]], [[-1, -1], [1, -1]]];
+    for (let c = 0; c + 1 < cols.length; c++) faces.forEach(([p, q], f) => { for (const [col, e] of [[c, p], [c + 1, p], [c + 1, q], [c, p], [c + 1, q], [c, q]]) v.push(...cols[col], 0, ...e, f, f); });
+    for (const [col, f] of [[0, 4], [cols.length - 1, 5]]) for (const e of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) v.push(...cols[col], 0, ...e, f, 4);
+    return v;
+  },
+  ring(K) { const cols = []; for (let j = 0; j < 4; j++) for (let i = 0; i <= K; i++) cols.push([j, i / K]); return [...cols, [4, 0]]; },
+  /** (corner, turn, sweep 0..1) · (0, middle of its segment, 0, 0) */
+  elbow(K = 4, N = 6) {
+    const v = [], c = mesh.ring(K);
+    for (let i = 0; i < N; i++) for (let q = 0; q + 1 < c.length; q++) for (const [p, a] of [[c[q], i], [c[q + 1], i], [c[q + 1], i + 1], [c[q], i], [c[q + 1], i + 1], [c[q], i + 1]]) v.push(...p, a / N, 0, (i + .5) / N, 0, 0);
+    return v;
+  },
+  /** (corner, turn, end; 2 is the middle of a cap) · (cap, 0, 0, id) */
+  beam(K = 2) {
+    const v = [], c = mesh.ring(K);
+    for (let q = 0; q + 1 < c.length; q++) {
+      for (const [p, e] of [[c[q], -1], [c[q + 1], -1], [c[q + 1], 1], [c[q], -1], [c[q + 1], 1], [c[q], 1]]) v.push(...p, e, 0, 0, 0, 0);
+      for (const e of [-1, 1]) for (const [p, m] of [[c[q], 2], [c[q], 1], [c[q + 1], 1]]) v.push(...p, m * e, 1, 0, 0, 1.5 + e / 2);
+    }
+    return v;
+  },
+  flag(N = 14, M = 6) {
+    const v = [], P = (i, j) => [i / N, j / M, 0, 0, 0, 1, 0];
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) v.push(...P(i, j), ...P(i + 1, j), ...P(i + 1, j + 1), ...P(i, j), ...P(i + 1, j + 1), ...P(i, j + 1));
+    return v;
+  },
+  blob(N = 12, M = 7, lump = 0) {
+    const v = [], P = (i, j) => {
+      const a = i / N * TAU, b = j / M * Math.PI, d = [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)], k = 1 + lump * Math.sin(a * 4 + b * 2) * Math.sin(b * 3 + .6);
+      return [...d.map(c => c * k), ...d, 0];
+    };
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) v.push(...P(i, j), ...P(i + 1, j), ...P(i + 1, j + 1), ...P(i, j), ...P(i + 1, j + 1), ...P(i, j + 1));
+    return v;
+  },
+  tuft: () => mesh.blob(10, 5, .16)
+};
+
+/* ───────────────────────── GPU ───────────────────────── */
+class Renderer {
+  static SHADOW = 2560;
+  constructor(canvas) {
+    const gl = this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+    if (!gl) throw Error('WebGL 2 is not available');
+    this.canvas = canvas;
+    this.programs = Object.fromEntries(Object.entries(SHADERS).map(([k, [v, f]]) => [k, this.program(v, f, k)]));
+    this.empty = gl.createVertexArray();
+    const meshes = SHAPES.map(k => mesh[k]()).map(v => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); return { b, n: v.length / 7 }; });
+    const batch = m => ({ ...this.batch(m), count: 0 });
+    this.still = meshes.map(batch); this.moving = meshes.map(batch); this.ghosts = batch(meshes[0]);
+    const S = Renderer.SHADOW;
+    this.shadow = this.texture(S, S, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+    this.shadowFbo = this.framebuffer([], this.shadow);
+  }
+  program(vs, fs, name) {
+    const { gl } = this, p = gl.createProgram();
+    for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(`${name}: ${gl.getShaderInfoLog(s)}`);
+      gl.attachShader(p, s);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(`${name}: ${gl.getProgramInfoLog(p)}`);
+    const u = {};
+    for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = { at: gl.getUniformLocation(p, a.name), type: a.type }; }
+    return { p, u };
+  }
+  use(name, values, textures = {}) {
+    const { gl } = this, { p, u } = this.programs[name];
+    gl.useProgram(p);
+    let unit = 0;
+    for (const [k, t] of Object.entries(textures)) if (u[k]) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[k].at, unit++); }
+    const set = { [gl.FLOAT]: 'uniform1fv', [gl.FLOAT_VEC2]: 'uniform2fv', [gl.FLOAT_VEC3]: 'uniform3fv', [gl.FLOAT_VEC4]: 'uniform4fv', [gl.UNSIGNED_INT_VEC2]: 'uniform2uiv' };
+    for (const [k, v] of Object.entries(values)) if (u[k]) u[k].type === gl.FLOAT_MAT3 ? gl.uniformMatrix3fv(u[k].at, false, v) : gl[set[u[k].type]](u[k].at, Array.isArray(v) || v.length ? v : [v]);
+  }
+  batch({ b, n }) {
+    const { gl } = this, vao = gl.createVertexArray(), inst = gl.createBuffer();
+    gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
+    gl.bindBuffer(gl.ARRAY_BUFFER, inst);
+    for (let i = 0; i < STRIDE / 4; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, STRIDE * 4, i * 16); gl.vertexAttribDivisor(2 + i, 1); }
+    gl.bindVertexArray(null);
+    return { vao, inst, n };
+  }
+  fill(batch, data, usage) {
+    const { gl } = this; gl.bindBuffer(gl.ARRAY_BUFFER, batch.inst); gl.bufferData(gl.ARRAY_BUFFER, data, usage); batch.count = data.length / STRIDE;
+  }
+  draw(name, batches) {
+    const { gl } = this, { u } = this.programs[name];
+    batches.forEach((b, i) => { if (b.count) { gl.uniform1i(u.uShape.at, i); gl.bindVertexArray(b.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, b.n, b.count); } });
+  }
+  texture(w, h, internal, format, type, filter, mips = 1) {
+    const { gl } = this, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, mips, internal, w, h);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips > 1 ? gl.LINEAR_MIPMAP_LINEAR : filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+  framebuffer(colors, depth) {
+    const { gl } = this, f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    colors.forEach((c, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, c, 0));
+    if (depth) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0);
+    gl.drawBuffers(colors.length ? colors.map((_, i) => gl.COLOR_ATTACHMENT0 + i) : [gl.NONE]);
+    return f;
+  }
+  targets(w, h) {
+    if (this.t?.w === w && this.t?.h === h) return this.t;
+    const { gl } = this, rgba = [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
+    if (this.t) { this.t.tex.forEach(t => gl.deleteTexture(t)); this.t.fbo.forEach(f => gl.deleteFramebuffer(f)); }
+    const color = this.texture(w, h, ...rgba, gl.LINEAR), id = this.texture(w, h, ...rgba, gl.NEAREST), mask = this.texture(w, h, gl.R8, gl.RED, gl.UNSIGNED_BYTE, gl.NEAREST), depth = this.texture(w, h, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
+    const bw = Math.max(64, w >> 2), bh = Math.max(64, h >> 2), bloom = this.texture(bw, bh, ...rgba, gl.LINEAR, 6), out = this.texture(w, h, ...rgba, gl.LINEAR);
+    const fbo = [this.framebuffer([color, id, mask], depth), this.framebuffer([bloom]), this.framebuffer([out]), this.framebuffer([out], depth)];
+    return this.t = { w, h, bw, bh, color, id, mask, depth, bloom, out, fbo, tex: [color, id, mask, depth, bloom, out] };
+  }
+  render(U, ss) {
+    const { gl, canvas, still, moving } = this, W = canvas.width, Ht = canvas.height, w = Math.round(W * ss), h = Math.round(Ht * ss), t = this.targets(w, h), S = Renderer.SHADOW;
+    const pass = (fbo, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, w, h); }, full = () => { gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
+    pass(this.shadowFbo, S, S); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
+    this.use('shadow', U); this.draw('shadow', still); this.draw('shadow', moving); gl.disable(gl.POLYGON_OFFSET_FILL);
+    pass(t.fbo[0], w, h); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 1]); gl.clearBufferfv(gl.COLOR, 2, [0, 0, 0, 0]); gl.clear(gl.DEPTH_BUFFER_BIT);
+    this.use('solid', U, { uShadow: this.shadow }); this.draw('solid', still);
+    gl.uniform1f(this.programs.solid.u.uGreen.at, 0); this.draw('solid', moving);
+    gl.disable(gl.DEPTH_TEST);
+    pass(t.fbo[1], t.bw, t.bh); this.use('glow', U, { uTex: t.color }); full(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.bloom); gl.generateMipmap(gl.TEXTURE_2D);
+    pass(t.fbo[2], w, h); this.use('ink', { ...U, uRes: [w, h] }, { uColor: t.color, uId: t.id, uDepth: t.depth, uBloom: t.bloom, uMask: t.mask }); full();
+    pass(t.fbo[3], w, h); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    this.use('ghost', U); this.draw('ghost', [this.ghosts]);
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    pass(null, W, Ht); this.use('final', { uOut: [W, Ht], uSs: ss }, { uTex: t.out }); full();
+    gl.bindVertexArray(null);
+  }
+}
+
+/* ───────────────────────── the piece ───────────────────────── */
+/** Settings that only change the view or a shader, so nothing needs regrowing. */
+const LIVE = new Set(['climb', 'front', 'height', 'tilt', 'line', 'hand', 'ivy.patch', 'ivy.leaf', 'ivy.colors']);
+const maskOf = names => names.reduce((m, n) => { const f = FEATURES.indexOf(n); if (f >= 0) m[f >> 5] = (m[f >> 5] | 1 << (f & 31)) >>> 0; return m; }, [0, 0]);
+const PARALLAX = [1, 1, 1, .55, .3], DEPTH = [0, -9, -9, -75, -150], HAZE = [0, .2, .2, .72, .88], DRIFT_STOREYS = 45;
+
+class IsoTower extends HTMLElement {
+  connectedCallback() {
+    this.canvas = this.appendChild(Object.assign(document.createElement('canvas'), { style: 'display:block;width:100%;height:100%' }));
+    this.settings = new Settings(); this.hot = []; this.solo = []; this.palette = -1;
+    this.settings.addEventListener('change', e => { this.stale ||= !LIVE.has(e.detail); this.changed(); }); this.paused = false;
+    this.cam = this.camTo = 60; this.yaw = this.yawTo = 0; this.time = 0; this.quality = 1; this.slow = 0;
+    this.gpu = new Renderer(this.canvas);
+    this.colors = PALETTES[0].data.slice();
+    new ResizeObserver(() => this.resize()).observe(this);
+    this.listen();
+  }
+  start(state = {}) {
+    this.load(state); if (!state.seed) this.setSeed(newSeed(), state.cam); this.paused = state.paused ?? false;
+    this.resize();
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches && !('paused' in state)) this.paused = true;
+    let last = performance.now();
+    const loop = now => { requestAnimationFrame(loop); const ms = now - last; last = now; if (this.frozen) return; this.step(Math.min(ms / 1000, .05)); this.draw(); this.pace(ms); };
+    requestAnimationFrame(loop);
+  }
+  get params() { return this.settings.all; }
+  /** What a file or a link holds. */
+  get recipe() { return { app: 'isotower', version: 1, seed: this.seed, palette: PALETTES[this.palette]?.name ?? 'Drift', settings: this.settings.export() }; }
+  get state() { return { ...this.recipe, paused: this.paused, cam: this.cam }; }
+  /** Applies a recipe; throws a readable error, and changes nothing, if it can't be understood. */
+  load(recipe) {
+    if (!recipe || typeof recipe !== 'object' || Array.isArray(recipe)) throw Error('it isn\'t an Isotower settings file');
+    if ('seed' in recipe && (typeof recipe.seed !== 'string' || !recipe.seed || recipe.seed.length > 48)) throw Error('the seed isn\'t valid');
+    const p = PALETTES.findIndex(q => q.name === recipe.palette); this.settings.import(recipe.settings ?? {});
+    if (recipe.palette !== undefined) this.palette = p; if (recipe.seed) this.setSeed(recipe.seed, Number.isFinite(recipe.cam) ? recipe.cam : undefined);
+  }
+  setSeed(seed, cam) {
+    this.seed = seed; const r = new Rng(seed);
+    this.first = r.int(0, 3); if (this.palette < 0) this.colors = null;
+    this.cam = this.camTo = cam ?? r.int(20, 60) * H; this.rebuild(); this.changed();
+  }
+  changed() { this.dispatchEvent(new Event('change')); }
+  set(key, value) { this.settings.set(key, value); }
+  rebuild() { this.architect = new Architect(this.seed, this.params); this.chunks = new Map(); this.window = ''; this.stale = false; }
+  resize() {
+    const d = Math.min(devicePixelRatio || 1, 2); this.dpr = d;
+    this.canvas.width = Math.max(1, Math.round(this.clientWidth * d)); this.canvas.height = Math.max(1, Math.round(this.clientHeight * d));
+    if (this.architect) this.draw();
+  }
+  /** Drop internal resolution when frames run long, so weaker GPUs stay fluid. */
+  pace(ms) {
+    if (ms > 250 || document.hidden) return;
+    this.slow = ms > 30 ? this.slow + 1 : Math.max(0, this.slow - .5);
+    if (this.slow > 25 && this.quality > .45) { this.quality *= .82; this.slow = 0; }
+  }
+
+  listen() {
+    const pts = new Map(); let pinch = 0, vy = 0;
+    this.addEventListener('pointerdown', e => { this.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); this.focus({ preventScroll: true }); });
+    this.addEventListener('pointermove', e => {
+      const a = pts.get(e.pointerId); if (!a) return;
+      const b = [e.clientX, e.clientY]; pts.set(e.pointerId, b);
+      if (pts.size === 1) { this.yawTo += (b[0] - a[0]) * .008; this.camTo += (b[1] - a[1]) / this.clientHeight * this.params.height / this.cosT; this.dragging = true; }
+      else if (pts.size === 2) { const [p, q] = [...pts.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pinch) this.zoom(pinch / d); pinch = d; }
+    });
+    const up = e => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) { this.dragging = false; this.yawTo = Math.round(this.yawTo / (Math.PI / 2)) * Math.PI / 2; } };
+    this.addEventListener('pointerup', up); this.addEventListener('pointercancel', up);
+    this.addEventListener('wheel', e => { e.preventDefault(); e.ctrlKey ? this.zoom(Math.exp(e.deltaY * .008)) : this.camTo -= e.deltaY * (e.deltaMode ? 16 : 1) * .0011 * this.params.height; }, { passive: false });
+  }
+  zoom(k) { this.set('height', clamp(this.params.height * k, 12, 90)); }
+  turn() { this.yawTo = Math.round(this.yawTo / (Math.PI / 2) + 1) * Math.PI / 2; }
+
+  step(dt) {
+    if (!this.paused) { this.time += dt; if (!this.dragging) this.camTo += this.params.climb * H / 60 * dt; }
+    this.cam += (this.camTo - this.cam) * (1 - Math.exp(-9 * dt));
+    this.yaw += (this.yawTo - this.yaw) * (1 - Math.exp(-7 * dt));
+    const target = this.targetColors();
+    this.colors = this.colors ? this.colors.map((c, i) => lerp(c, target[i], 1 - Math.exp(-2.5 * dt))) : target;
+  }
+  targetColors() {
+    if (this.palette >= 0) return PALETTES[this.palette].data;
+    const n = PALETTES.length, f = this.cam / H / DRIFT_STOREYS, i = Math.floor(f), t = smooth((f - i - .7) / .3), at = k => PALETTES[(((this.first + k) % n) + n) % n].data;
+    return at(i).map((c, q) => lerp(c, at(i + 1)[q], t));
+  }
+  get storey() { return Math.floor(this.frontY / H); }
+  get cosT() { return Math.cos(this.params.tilt * Math.PI / 180); }
+  get frontY() { return this.cam + (this.params.front * .5) * this.params.height / this.cosT; }
+
+  chunk(kind, j, ...rest) {
+    const key = [kind, j, ...rest].join();
+    let c = this.chunks.get(key);
+    if (!c) this.chunks.set(key, c = this.architect[kind](j, ...rest));
+    c.used = this.tick; return c;
+  }
+  /** Regenerate the instance buffers only when the visible run of chunks changes. */
+  stream() {
+    const half = this.params.height / 2 / this.cosT, T = Math.tan(this.params.tilt * Math.PI / 180), pad = 11 * T, lists = [], front = this.frontY;
+    const run = (kind, size, cam, below, above, ...rest) => { const a = Math.floor((cam - half - below) / size), b = Math.floor((cam + half + above) / size); lists.push([kind, a, b, cam, rest]); };
+    run('storey', H, this.cam, pad + 3, pad); run('runs', H, this.cam, pad + 32, pad); run('mega', 8 * H, this.cam, pad + 32, pad + 8);
+    lists[1][2] = Math.min(lists[1][2], Math.floor(front / H)); lists[0][2] = Math.min(lists[0][2], Math.floor(front / H));
+    run('flank', 12.8, this.cam, pad, pad, 1); run('flank', 12.8, this.cam, pad, pad, 2);
+    run('skyline', 14, this.cam * PARALLAX[3], 34, 14, 3); run('skyline', 18, this.cam * PARALLAX[4], 38, 14, 4);
+    const key = lists.map(l => l.slice(0, 3)).join('|');
+    if (key === this.window) return;
+    this.window = key; this.tick = (this.tick ?? 0) + 1;
+    this.bases = PARALLAX.map(p => Math.round(this.cam * p));
+    const live = lists.flatMap(([kind, a, b, , rest]) => Array.from({ length: b - a + 1 }, (_, i) => this.chunk(kind, a + i, ...rest)));
+    this.live = live;
+    const upload = (batch, parts, usage) => this.gpu.fill(batch, this.pack(parts), usage), S = this.gpu.gl.STATIC_DRAW;
+    this.gpu.still.forEach((b, i) => upload(b, live.map(c => c.shapes[i]), S)); upload(this.gpu.ghosts, live.map(c => c.ghosts), S);
+    if (this.chunks.size > 400) for (const [k, c] of this.chunks) if (c.used < this.tick - 40) this.chunks.delete(k);
+  }
+  /** Heights become relative to a nearby base, keeping float32 precise however high you climb. */
+  pack(parts) {
+    const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0;
+    for (const p of parts) { out.set(p, o); for (let i = 0; i < p.length; i += STRIDE) { const b = this.bases[p[i + 15]]; out[o + i + 1] = p[i + 1] - b; out[o + i + 19] = p[i + 19] - b; } o += p.length; }
+    return out;
+  }
+  animate() {
+    const s = new Sketch(new Rng('live')), t = this.time, tri = v => 1 - Math.abs((v % 2 + 2) % 2 - 1);
+    let n = 0;
+    const steady = (gy, fn) => { n = 0; s.group([0, 0], .4, gy, 0, fn); };
+    s.r = { f: () => (n = (n + .618034) % 1), range: () => 0, pick: a => a[0], chance: () => false, fork() { return this; } };
+    for (const c of this.live) {
+      s.feature = FEATURES.indexOf('people');
+      for (const w of c.walks) {
+        const l = Math.max(.1, w.b - w.a), f = w.speed ? tri(w.seed * 2 + t * w.speed / l) : w.seed;
+        steady(w.gy, () => s.on(w.k, () => s.person(lerp(w.a, w.b, f), w.y, w.w, w.seed, w.speed ? Math.sin(t * w.speed * 9 + w.seed * 9) : 0)));
+      }
+      s.feature = FEATURES.indexOf('elevators');
+      for (const l of c.lifts ?? []) {
+        const q = t * .035 * l.speed + l.seed * 2, f = smooth(tri(q) * 1.5 - .25), y = lerp(l.y0, l.y1, f);
+        steady(y, () => s.on(l.k, () => {
+          const d = l.cab * .93, c = Contour.local(l.k, l.u - l.cab / 2, l.u + l.cab / 2, l.w, l.w + d, l.q * d / 2);
+          s.plate(c, y, 2.3, 'light'); s.plate(c.grow(.08), y + 2.3, .24, 'cream', {}, .09); s.plate(c.grow(.08), y - .22, .24, 'cream', {}, .09);
+          s.wrapWindow(c, [l.k + 3, l.w + .2], [l.k + 1, -(l.w + .2)], y + .45, 1.55, { cut: l.q * .75, glow: .7, frame: .1 });
+        }));
+      }
+    }
+    s.feature = 0; this.crane(s, t);
+    s.shapes.forEach((d, i) => this.gpu.fill(this.gpu.moving[i], this.pack([d]), this.gpu.gl.DYNAMIC_DRAW));
+  }
+  crane(s, t) {
+    const y = this.frontY - 1.5, top = y + 8.5, x = -1.2, z = -1.2, R = 9.5;
+    s.group([0, 0], 0, -1e6, 0, () => {
+      for (const a of [-.45, .45]) for (const b of [-.45, .45]) s.box(x + a, y - 3, z + b - .06, .12, 11.5, .12, 'coral');
+      for (let q = 0; q < 10; q++) { const o = { gu: q & 1 ? 1.2 : -1.2 }; s.box(x, y - 2.5 + q * 1.1, z + .42, .9, .08, .08, 'coral', o); s.on(1, () => s.box(-z, y - 2.5 + q * 1.1, x + .42, .9, .08, .08, 'coral', o)); }
+      s.box(x + 2, top, z - .35, 2 * R - 3, .12, .12, 'coral'); s.box(x + 2, top, z + .25, 2 * R - 3, .12, .12, 'coral'); s.box(x + 2, top + .8, z - .06, 2 * R - 4, .12, .12, 'coral');
+      for (let q = 0; q < 14; q++) s.box(x + 2 - R + 2.1 + q * 1.12, top + .4, z + .22, 1.1, .07, .07, 'coral', { gu: q & 1 ? .72 : -.72 });
+      s.box(x - R + 4.3, top - 1.1, z - .7, 1.7, 1.3, 1.4, 'slate', { mat: MAT.panel });
+      s.rbox(x + .2, top - 1.5, z + .5, 1.2, 1.4, 1.1, 'cream', .3, 'w'); s.box(x + .2, top - 1, z + 1.6, .9, .7, .06, 'void', { mat: MAT.glass, cut: .2 });
+      const u = x + 5.6 + 2.6 * Math.sin(t * .21), d = 3.4 + 1.9 * Math.sin(t * .33 + 1);
+      s.box(u, top - .25, z - .4, .8, .25, .8, 'plum'); s.box(u, top - d, z - .025, .05, d, .05, 'plum');
+      const Rp = .85 * this.params['pods.round'].s.peak * (this.params['pods.round'].c > .5); s.rbox(u, top - d - 1.8, z - 1.1, 2.6, 1.8, 2.2, 'orange', Rp, 'w', { mat: MAT.panel }, .1); s.rbox(u, top - d - 1.87, z + .8, 2.74, 1.94, .2, 'cream', Rp && Rp + .07, 'w');
+      s.box(u, top - d - 1.45, z + 1.1, 1.8, 1.1, .1, 'void', { mat: MAT.glass, cut: Rp * .65 });
+      s.cyl(x, top + .9, z, .1, 1.6, 'plum'); s.blob(x, top + 2.6, z, .4, 'coral', { glow: .6 + .4 * Math.sin(t * 3) });
+    });
+  }
+
+  uniforms(pxW, pxH, scale) {
+    const { params: p } = this, a = p.tilt * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a), halfW = p.height / 2 * pxW / pxH, uCam = this.cam - this.bases[0];
+    const flank = Math.max(16.5, halfW - 3.2), layer = DEPTH.flatMap((g, L) => {
+      const sx = L === 1 ? -flank : L === 2 ? flank : 0;
+      return [(g + sx) * Math.SQRT1_2, L ? g * sin / cos + (L > 2 ? uCam + this.bases[L] - this.cam * PARALLAX[L] : 0) : 0, (g - sx) * Math.SQRT1_2, HAZE[L]];
+    });
+    const S = [.176, .8, .576], n = v => { const l = Math.hypot(...v); return v.map(c => c / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const z = n(S), x = n(cross([0, 1, 0], z)), y = cross(z, x), R = Math.max(24, Math.min(60, Math.hypot(p.height / 2 / cos, Math.min(halfW, 45)) * 1.08)), texel = 2 * R / Renderer.SHADOW;
+    const px = pxH / p.height, k = pxH / scale / p.height * cos * .045;
+    return {
+      uTime: this.time, uFront: this.frontY - this.bases[0], uCam, uYaw: this.yaw, uView: [1 / halfW, 2 / p.height], uTilt: [cos, sin], uLayer: layer,
+      uSun: [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]], uSunC: [0, Math.round(y[1] * uCam / texel) * texel, z[1] * uCam], uSunR: R,
+      uCol: this.colors.slice(0, 87), uGlow: this.colors[87] * (.4 + p.lamps * 1.5), uPx: px, uScale: scale, uLine: p.line * clamp(42 / p.height, .55, 1.6) ** .5, uHand: p.hand, uGreen: p['ivy.amount'], uIvy: [p['ivy.patch'], p['ivy.leaf']], uIvyMix: Object.values(p['ivy.colors']).reduce(([...a], v, i, all) => { const t = all.reduce((x, y) => x + y, 0) || 1; return [...a, (a.at(-1) ?? 0) + v / t]; }, []).slice(0, 4), uSolo: maskOf(this.solo), uHot: maskOf(this.frozen ? [] : this.hot), uBaseY: (this.bases[0] % 1024 + 1024) % 1024, uDrift: [0, this.cam * k % 256]
+    };
+  }
+  draw(ss) {
+    this.colors ??= this.targetColors();
+    if (this.stale) this.rebuild();
+    this.stream(); this.animate();
+    const { canvas } = this, q = ss ?? (this.dpr >= 1.75 ? 1.25 : 2) * this.quality, scale = canvas.width * q / this.clientWidth;
+    this.gpu.render(this.uniforms(canvas.width * q, canvas.height * q, scale), q);
+  }
+  /** Re-render the current moment at print resolution. */
+  async snapshot() {
+    const { canvas } = this, [w, h] = [canvas.width, canvas.height], long = matchMedia('(pointer:coarse)').matches ? 2560 : 3840, k = long / Math.max(w, h);
+    this.frozen = true;
+    try {
+      canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
+      this.draw(Math.min(1.5, this.gpu.gl.getParameter(this.gpu.gl.MAX_TEXTURE_SIZE) / long));
+      return await new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(Error('The browser could not encode the image')), 'image/png'));
+    } finally { canvas.width = w; canvas.height = h; this.frozen = false; this.draw(); }
+  }
+}
+
+/* ───────────────────────── widgets ───────────────────────── */
+const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in n ? n[k] = v : n.setAttribute(k, v); n.append(...kids.flat().filter(Boolean)); return n; };
+const STYLE = new CSSStyleSheet();
+STYLE.replaceSync(`
+*{box-sizing:border-box;min-width:0}
+:host{--surface:light-dark(#fffffffa,#1e1c22fa);--ink:light-dark(#2b2230,#ece6ea);--dim:light-dark(#6c6172,#a79dac);--line:light-dark(#2b223021,#ffffff24);--hover:light-dark(#2b223012,#ffffff17);--hue:light-dark(#b3443a,#f3a196);
+  display:block;font:15px/1.4 "Avenir Next",Avenir,"Segoe UI",Roboto,system-ui,sans-serif;color:var(--ink)}
+:host([bare]) .bar{opacity:0;pointer-events:none}
+[hidden]{display:none!important}
+.bar,.panel,.tip,.toast{background:var(--surface);border:0;border-radius:14px;box-shadow:0 1px 2px #1d0e1a2e,0 6px 20px #1d0e1a24;color:inherit}
+.bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));translate:-50% 0;display:flex;align-items:center;gap:2px;padding:4px;max-width:calc(100vw - 16px);transition:opacity .25s}
+.plate{padding:0 12px 0 14px;line-height:1.2}
+.plate b,.plate span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate b{font-weight:600}
+.plate span{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.panel{position:fixed;inset:60px 16px auto auto;margin:0;width:348px;max-height:calc(100dvh - 76px);overflow-y:auto;padding:0;overscroll-behavior:contain;scrollbar-width:thin}
+.tip{position:fixed;inset:auto;margin:0;padding:9px 12px;width:max-content;max-width:240px;font-size:14px;line-height:1.35;pointer-events:none;border-radius:10px}
+.toast{position:fixed;inset:auto auto 84px 50%;translate:-50% 0;margin:0;padding:11px 16px;width:max-content;max-width:min(460px,calc(100vw - 24px));text-align:center}
+.toast.bad{box-shadow:0 0 0 2px var(--hue),0 6px 20px #1d0e1a24}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:hover,summary:hover{background:var(--hover)}
+.icon{flex:none;width:44px;height:44px;border-radius:10px;display:grid;place-items:center}
+:focus-visible{outline:2px solid var(--hue);outline-offset:1px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.top{position:sticky;top:0;z-index:2;background:var(--surface);padding:14px 16px 10px;border-bottom:1px solid var(--line);border-radius:14px 14px 0 0}
+.tools{display:flex;gap:6px;margin-top:8px}
+.tools select{flex:1.5;width:0;height:34px;font-size:14px}
+.text{flex:1;height:34px;border-radius:8px;background:var(--hover);font-size:14px}
+input[type=text],input[type=search],select{width:100%;height:36px;font:inherit;font-size:16px;color:inherit;background:var(--hover);border:0;border-radius:8px;padding:0 10px}
+select option{background:light-dark(#fff,#1e1c22);color:light-dark(#2b2230,#ece6ea)}
+section{padding:12px 16px;border-bottom:1px solid var(--line)}
+section>h3,.more{font-size:15px;font-weight:600;margin:0 0 4px}
+.pair{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;margin-bottom:10px}
+.swatches{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.swatches button{border-radius:8px;font-size:13px;color:var(--dim);overflow:visible;white-space:nowrap}
+.swatches i{display:block;height:36px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:3px}
+.swatches [aria-pressed=true]{color:var(--ink);font-weight:600}
+.swatches [aria-pressed=true] i{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.row{display:grid;grid-template-columns:104px 1fr 56px;align-items:center;gap:10px;min-height:32px}
+.row.slim{grid-template-columns:44px 1fr 56px;min-height:26px;font-size:14px;color:var(--dim)}
+.row span{line-height:1.2}
+.row input[type=text]{height:26px;padding:0 4px;text-align:right;font-size:13px;color:var(--dim);background:none;font-variant-numeric:tabular-nums}
+.row input[type=text]:is(:hover,:focus){background:var(--hover);color:var(--ink)}
+input[type=range]{width:100%;height:26px;margin:0;accent-color:var(--hue)}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin:-5px 66px 2px 114px}
+.head{display:flex;align-items:center;gap:8px;min-height:30px}
+.head>b{font-weight:500;flex:1}
+.link{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);cursor:pointer;border-radius:6px;padding:3px 6px;margin-right:-6px}
+.link:hover{background:var(--hover)}
+.link input{margin:0;width:15px;height:15px;accent-color:var(--hue)}
+canvas{display:block;width:100%;height:92px;touch-action:none;cursor:ew-resize;border-radius:8px;background:var(--hover);margin:4px 0}
+.stack{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:6px 0}
+.stack i{display:block;transition:flex-grow .15s}
+param-linked{padding:3px 0}
+param-linked+param-linked{border-top:1px solid var(--line);margin-top:3px;padding-top:5px}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;cursor:pointer;font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.8px 1.8px 0;rotate:-45deg;transition:rotate .15s;flex:none}
+details[open]>summary::before{rotate:45deg}
+summary .dot{width:8px;height:8px;border-radius:50%;background:var(--hue);flex:none}
+summary .now{margin-left:auto;font-weight:400;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.body{padding:0 16px 12px}
+.acts{display:flex;gap:6px;margin:2px 0 8px}
+.acts button,.more{flex:1;height:32px;border-radius:8px;background:var(--hover);font-size:14px;font-weight:400}
+.acts [aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.more{width:100%;margin:8px 0 4px}
+.note{margin:0;padding:12px 16px;font-size:13px;color:var(--dim)}
+@media(max-width:700px){.panel{inset:auto 8px calc(max(16px,env(safe-area-inset-bottom)) + 62px);width:auto;max-height:46dvh}.plate{max-width:128px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}`);
+
+/** Base for every widget: shadow root, shared style, and a refresh() that re-reads the model. */
+class Widget extends HTMLElement {
+  constructor() { super(); this.root = this.attachShadow({ mode: 'open' }); this.root.adoptedStyleSheets = [STYLE]; }
+  static make(tag, props) { const n = document.createElement(tag); Object.assign(n, props); n.build(); n.refresh(); return n; }
+  refresh() { }
+}
+const decimals = step => step >= 1 ? 0 : step >= .1 ? 1 : 2;
+const show = (v, { step = .01, unit = '' }) => unit === '%' ? Math.round(v * 100) + '%' : v.toFixed(decimals(step)) + unit;
+const unshow = (t, { unit = '' }) => { const v = parseFloat(t); return Number.isFinite(v) ? unit === '%' ? v / 100 : v : null; };
+
+/** label · slider · value you can type. Double-click the label to reset. */
+class ParamSlider extends Widget {
+  build() {
+    const { label, lo, hi, step = .01, slim } = this, f = this.format ??= v => show(v, this);
+    this.range = el('input', { type: 'range', min: lo, max: hi, step, ariaLabel: label }); this.value = el('input', { type: 'text', ariaLabel: `${label}, value`, inputMode: 'decimal' });
+    this.range.oninput = () => this.set(+this.range.value);
+    this.value.onchange = () => { const v = unshow(this.value.value, this); if (v !== null) this.set(clamp(v, lo, hi)); this.refresh(); this.value.blur(); };
+    this.root.append(el('label', { className: 'row' + (slim ? ' slim' : ''), ondblclick: e => { if (e.target !== this.value) { e.preventDefault(); this.reset?.(); } } }, el('span', {}, label), this.range, this.value));
+    if (this.ends) this.root.append(el('div', { className: 'ends' }, el('span', {}, this.ends[0]), el('span', {}, this.ends[1])));
+    this.text = f;
+  }
+  refresh() { const v = this.get(); this.range.value = v; if (this.root.activeElement !== this.value) this.value.value = this.text(v); }
+}
+
+/** The curve itself, labelled and draggable, with four sliders for exact work. */
+class ParamDist extends Widget {
+  build() {
+    const { lo, hi, step } = this; this.curve = this.unit === ' m' ? .55 : 1;
+    this.canvas = el('canvas', { role: 'img' }); this.ctx = this.canvas.getContext('2d');
+    const part = (label, i, range = {}) => Widget.make('param-slider', { label, lo, hi, step, unit: this.unit, slim: true, reset: this.reset, get: () => this.get()[i], set: v => { const d = [...this.get()]; d[i] = v; if (i === 0) d[1] = Math.max(d[1], v); if (i === 1) d[0] = Math.min(d[0], v); d[2] = clamp(d[2], d[0], d[1]); this.set(d); }, ...range });
+    this.parts = [part('Min', 0), part('Peak', 2), part('Max', 1), part('Slope', 3, { lo: -8, hi: 8, step: .1, unit: '', format: v => (v > 0 ? '+' : '') + v.toFixed(1) })];
+    this.root.append(this.canvas, ...this.parts);
+    this.canvas.onpointerdown = e => {
+      const d = this.get(), b = this.canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, near = [0, 1, 2].map(i => Math.abs(this.px(d[i], b.width) - x) + (i === 2 ? (y > b.height * .62 ? 14 : 0) : (y < b.height * .5 ? 14 : 0)));
+      this.drag = { i: near.indexOf(Math.min(...near)), y: e.clientY, slope: d[3] }; this.canvas.setPointerCapture(e.pointerId); this.move(e);
+    };
+    this.canvas.onpointermove = e => this.drag && this.move(e); this.canvas.onpointerup = this.canvas.onpointercancel = () => this.drag = null; this.canvas.ondblclick = () => this.reset?.();
+    new ResizeObserver(() => this.draw()).observe(this.canvas);
+  }
+  px(v, w) { return 12 + (w - 24) * clamp((v - this.lo) / (this.hi - this.lo)) ** this.curve; }
+  at(x, w) { return this.lo + (this.hi - this.lo) * clamp((x - 12) / (w - 24)) ** (1 / this.curve); }
+  move(e) {
+    const { i, y, slope } = this.drag, b = this.canvas.getBoundingClientRect(), d = [...this.get()], v = Math.round(this.at(e.clientX - b.left, b.width) / this.step) * this.step;
+    if (i === 0) d[0] = Math.min(v, d[1]); if (i === 1) d[1] = Math.max(v, d[0]);
+    d[2] = clamp(i === 2 ? v : d[2], d[0], d[1]); if (i === 2) d[3] = clamp(+(slope + (y - e.clientY) / 14).toFixed(1), -8, 8);
+    this.set(d);
+  }
+  draw() {
+    const { canvas: c, ctx: g } = this, w = c.clientWidth, h = c.clientHeight, k = devicePixelRatio || 1; if (!w) return;
+    if (c.width !== Math.round(w * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); }
+    const css = getComputedStyle(c), hue = getComputedStyle(this.parts[0].range).accentColor, ink = css.color, D = new Dist(...this.get()), base = h - 20, top = 26, X = v => this.px(v, w), a = X(D.min), z = Math.max(a + 1, X(D.max)), m = X(D.peak);
+    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h);
+    const path = () => { g.beginPath(); g.moveTo(a, base); for (let x = a; x <= z; x += 1) g.lineTo(x, base - (base - top) * D.density(clamp(this.at(x, w), D.min, D.max))); g.lineTo(z, base - (base - top) * D.density(D.max)); g.lineTo(z, base); };
+    g.globalAlpha = .22; g.fillStyle = hue; path(); g.fill(); g.globalAlpha = 1; g.strokeStyle = hue; g.lineWidth = 2; g.lineJoin = 'round'; path(); g.stroke();
+    g.globalAlpha = .3; g.strokeStyle = ink; g.lineWidth = 1; g.beginPath(); g.moveTo(8, base + .5); g.lineTo(w - 8, base + .5); g.stroke(); g.globalAlpha = 1;
+    const peakY = base - (base - top) * (D.slope >= 0 ? 1 : D.slope === 0 ? 1 : 0);
+    g.fillStyle = css.getPropertyValue('--surface') || '#fff'; g.strokeStyle = ink; g.lineWidth = 1.6; for (const [x, y] of [[a, base], [z, base], [m, peakY]]) { g.beginPath(); g.arc(x, y, 4, 0, TAU); g.fill(); g.stroke(); }
+    g.fillStyle = ink; g.font = `13px ${css.fontFamily}`; g.textBaseline = 'alphabetic';
+    const put = (t, x, y, align) => { const l = g.measureText(t).width; x = align === 'right' ? x - l : align === 'center' ? x - l / 2 : x; x = clamp(x, 6, w - l - 6); g.fillText(t, x, y); return [x, x + l]; };
+    const s = v => show(v, this), lowEnd = put(s(D.min), a + 8, h - 5, 'right'); const hiW = g.measureText(s(D.max)).width; g.fillText(s(D.max), clamp(Math.max(z - 8, lowEnd[1] + 8), 6, w - hiW - 6), h - 5);
+    const slope = `slope ${D.slope > 0 ? '+' : ''}${D.slope.toFixed(1)}`, right = m < w / 2; g.globalAlpha = .7; put(slope, right ? w - 8 : 8, 15, right ? 'right' : 'left'); g.globalAlpha = 1; put('peak ' + s(D.peak), m, 15, 'center');
+    c.ariaLabel = `From ${s(D.min)} to ${s(D.max)}, peak at ${s(D.peak)}, ${slope}`;
+  }
+  refresh() { this.parts.forEach(p => p.refresh()); this.draw(); }
+}
+
+/** Weights as one proportional bar, with a slider each. */
+class ParamMix extends Widget {
+  static HUES = { green: '#7fa07a', 'blue-green': '#8fc0ab', 'yellow-green': '#cdbf5c', autumn: '#d98a5a', blossom: '#f0a3b0' };
+  build() {
+    const names = Object.keys(this.get()), cycle = ['#b3443a', '#6f9f97', '#d79a54', '#7a6f95', '#a9bfae', '#c98a97'];
+    this.bar = el('div', { className: 'stack' }, names.map((n, i) => el('i', { style: `background:${ParamMix.HUES[n] ?? cycle[i % 6]}`, title: n })));
+    this.parts = names.map(n => Widget.make('param-slider', { label: n[0].toUpperCase() + n.slice(1), lo: 0, hi: 10, step: .1, reset: this.reset, get: () => this.get()[n], set: v => this.set({ ...this.get(), [n]: v }), format: v => { const t = Object.values(this.get()).reduce((a, b) => a + b, 0); return t ? Math.round(v / t * 100) + '%' : '0%'; } }));
+    for (const p of this.parts) { p.value.readOnly = true; p.value.tabIndex = -1; }
+    this.root.append(this.bar, ...this.parts);
+  }
+  refresh() { const v = Object.values(this.get()); [...this.bar.children].forEach((n, i) => n.style.flexGrow = v[i]); this.parts.forEach(p => p.refresh()); }
+}
+
+/** One parameter, whatever its kind. With a broader counterpart it gets a Follow box: nudge when checked, full controls when not. */
+class ParamLinked extends Widget {
+  build() {
+    const { q, settings: S } = this, st = () => S.state[q.id], reset = () => S.reset(q.id), tell = on => this.dispatchEvent(new CustomEvent('param-hover', { bubbles: true, composed: true, detail: on ? { q, el: this } : null }));
+    this.onpointerenter = () => tell(true); this.onpointerleave = () => tell(false); this.addEventListener('focusin', () => tell(true)); this.addEventListener('focusout', () => tell(false));
+    const pct = v => Math.round(v * 100) + '%', nudge = (label, get, set, format) => Widget.make('param-slider', { label, lo: -1, hi: 1, step: .01, get, set, format, reset }), own = this.own = el('div'), rel = this.rel = el('div');
+    const name = q.parent || ['dist', 'mix', 'round'].includes(q.kind) ? q.label : null;
+    if (name) this.root.append(el('div', { className: 'head' }, el('b', { ondblclick: reset }, name), q.parent && el('label', { className: 'link', title: 'Follow the broader setting' }, this.box = el('input', { type: 'checkbox', onchange: () => S.link(q.id, this.box.checked) }), 'Follow')));
+    const fill = () => {
+      const base = { settings: S, lo: q.lo, hi: q.hi, step: q.step, unit: q.unit, ends: q.ends, reset }, chance = (label, get, set) => Widget.make('param-slider', { ...base, label, lo: 0, hi: 1, step: .01, unit: '%', ends: null, get, set }), curve = (get, set, o = {}) => Widget.make('param-dist', { ...base, get, set, ...o });
+      if (q.kind === 'mix') return [Widget.make('param-mix', { ...base, get: () => st().v, set: v => S.set(q.id, v) })];
+      if (q.kind === 'dist') return [curve(() => st().v, v => S.set(q.id, v))];
+      if (q.kind === 'round') return [chance('Chance', () => st().v[0], v => S.set(q.id, [v, st().v[1]])), curve(() => st().v[1], v => S.set(q.id, [st().v[0], v]), { lo: 0, hi: 1, step: .01, unit: '%' })];
+      const label = name ? 'Value' : q.label; return [q.kind === 'chance' ? chance(label, () => st().v, v => S.set(q.id, v)) : Widget.make('param-slider', { ...base, label, get: () => st().v, set: v => S.set(q.id, v), ...(q.kind === 'balance' ? { unit: '%' } : {}) })];
+    };
+    this.fillOwn = () => { if (!own.childElementCount) own.append(...fill()); };
+    if (q.parent) {
+      const range = d => `${show(d.min, q)} – ${show(d.max, q)}`;
+      if (q.kind === 'round') rel.append(nudge('Chance', () => st().n[0], v => S.nudge(q.id, [v, st().n[1]]), () => pct(S.resolve(q.id).c)), nudge('How round', () => st().n[1], v => S.nudge(q.id, [st().n[0], v]), () => pct(S.resolve(q.id).s.peak)));
+      else rel.append(nudge('Nudge', () => st().n, v => S.nudge(q.id, v), () => { const v = S.resolve(q.id); return q.kind === 'dist' ? show(v.peak, q) : pct(v); }));
+      for (const n of rel.children) { n.value.readOnly = true; n.value.title = 'The value in force'; }
+      if (q.kind === 'dist') this.range = rel.appendChild(el('div', { className: 'ends' }, el('span'), el('span')));
+      this.rangeText = range;
+    }
+    this.root.append(rel, own);
+  }
+  refresh() {
+    const { q, settings: S } = this, following = q.parent && S.state[q.id].f;
+    if (this.box) this.box.checked = following;
+    this.rel.hidden = !following; this.own.hidden = !!following; if (!following) this.fillOwn();
+    for (const n of (following ? this.rel : this.own).children) n.refresh?.();
+    if (this.range && following) { const d = S.resolve(q.id); this.range.children[0].textContent = show(d.min, q); this.range.children[1].textContent = show(d.max, q); }
+  }
+}
+
+/** A collapsible group. Curves and mixes wait behind More, and nothing is built until it is first opened. */
+class ParamGroup extends Widget {
+  build() {
+    const { group: g, settings: S, tower } = this, ids = g.params.map(q => q.id), row = q => Widget.make('param-linked', { q, settings: S });
+    const deep = q => ['dist', 'mix', 'round'].includes(q.kind) && g.id !== 'round', body = el('div', { className: 'body' }); this.rows = [];
+    this.dot = el('span', { className: 'dot', title: 'Has its own values' }); this.now = el('span', { className: 'now' });
+    this.solo = el('button', { type: 'button', onclick: () => { const on = tower.solo.join() !== g.features.join(); tower.solo = on ? g.features : []; tower.changed(); } }, 'Solo');
+    const open = () => {
+      if (body.childElementCount) return;
+      const basic = g.params.filter(q => !deep(q)), more = g.params.filter(deep), extra = el('div', { hidden: true }), add = (to, list) => { const r = list.map(row); this.rows.push(...r); to.append(...r); };
+      const btn = el('button', { className: 'more', type: 'button', onclick: () => { if (!extra.childElementCount) add(extra, more); extra.hidden = !extra.hidden; btn.textContent = extra.hidden ? `More (${more.length})` : 'Less'; this.refresh(); } }, `More (${more.length})`);
+      body.append(el('div', { className: 'acts' }, g.features.length ? this.solo : null, el('button', { type: 'button', onclick: () => this.randomize() }, 'Randomize'), el('button', { type: 'button', onclick: () => S.reset(...ids) }, 'Reset'))); add(body, basic); if (more.length) body.append(btn, extra); this.expand = () => extra.hidden && btn.click();
+    };
+    this.details = el('details', { ontoggle: () => { if (this.details.open) { open(); this.refresh(); } } }, el('summary', {}, el('span', {}, g.title), this.dot, this.now), body); this.open = () => { this.details.open = true; open(); };
+    const hover = on => this.dispatchEvent(new CustomEvent('param-hover', { bubbles: true, composed: true, detail: on && g.features.length ? { q: { hot: g.features }, el: this } : null })), sum = this.details.firstChild; sum.onpointerenter = () => hover(true); sum.onpointerleave = () => hover(false);
+    this.root.append(this.details);
+  }
+  randomize() {
+    const { settings: S, group: g } = this, r = new Rng(Math.random()), n = () => r.range(-.6, .6);
+    for (const q of g.params) {
+      const st = S.state[q.id] = Settings.initial(q), near = d => { const a = r.range(.6, 1.5), b = r.range(.6, 1.5); return [clamp(d[0] * a, q.lo, q.hi), clamp(d[1] * b, q.lo, q.hi), clamp(d[2] * r.range(.6, 1.5), q.lo, q.hi), +r.range(-3, 5).toFixed(1)]; };
+      if (st.f) st.n = q.kind === 'round' ? [n(), n()] : q.id.endsWith('.amount') ? clamp(q.n + n(), -1, 1) : n() * .6;
+      else st.v = q.kind === 'mix' ? Object.fromEntries(Object.keys(q.v).map(k => [k, +r.range(0, 8).toFixed(1)])) : q.kind === 'dist' ? near(q.v) : q.id.endsWith('.size') ? r.range(.75, 1.4) : q.id.endsWith('.amount') ? clamp(q.v * r.range(.5, 2)) : lerp(q.lo, q.hi, r.f());
+    }
+    S.touch(g.params[0].id);
+  }
+  refresh() {
+    const { settings: S, group: g, tower } = this, first = g.params[0]; this.dot.hidden = !g.params.some(q => S.changed(q.id));
+    this.now.textContent = first.id.endsWith('.amount') ? Math.round(S.resolve(first.id) * 100) + '%' : ''; this.solo.setAttribute('aria-pressed', g.features.length > 0 && tower.solo.join() === g.features.join());
+    if (this.details.open) for (const r of this.rows) if (r.parentElement && !r.parentElement.hidden) r.refresh();
+  }
+}
+
+class ParamPanel extends Widget {
+  build() {
+    const { tower, dock } = this, S = tower.settings, [main, ...rest] = Schema.groups, view = rest.splice(0, 2);
+    const drift = `linear-gradient(90deg,${PALETTES.map(p => '#' + p.sky[2]).join()})`;
+    this.swatches = [{ name: 'Drift', css: drift }, ...PALETTES.map(p => ({ name: p.name, css: `linear-gradient(${p.sky.map(c => '#' + c).join()})` }))].map((s, i) => el('button', { type: 'button', title: i ? s.name : 'Moves through every palette as you climb', onclick: () => { tower.palette = i - 1; tower.changed(); } }, el('i', { style: `background:${s.css}` }), s.name));
+    this.seed = el('input', { type: 'text', id: 'seed', spellcheck: false, autocomplete: 'off', maxLength: 48, onchange: () => tower.setSeed(this.seed.value.trim() || newSeed()) });
+    const preset = el('select', { ariaLabel: 'Preset', onchange: () => { S.import(PRESETS[preset.value]); dock.toast(`${preset.value} loaded`); preset.value = ''; } }, el('option', { value: '', disabled: true, selected: true }, 'Presets'), Object.keys(PRESETS).map(k => el('option', { value: k }, k)));
+    const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) dock.openFile(f); } });
+    const search = this.search = el('input', { type: 'search', placeholder: 'Find a control', ariaLabel: 'Find a control', oninput: () => this.filter(search.value.trim().toLowerCase()) });
+    const tool = (label, title, onclick) => el('button', { className: 'text', type: 'button', title, onclick }, label);
+    this.rows = []; const plain = g => { const r = g.params.map(q => Widget.make('param-linked', { q, settings: S })); this.rows.push(...r); return el('section', {}, el('h3', {}, g.title), r); };
+    this.groups = rest.map(g => Widget.make('param-group', { group: g, settings: S, tower }));
+    this.fixed = [el('section', {}, el('label', { className: 'pair' }, 'Seed', this.seed), el('div', { className: 'swatches' }, this.swatches)), plain(main), ...view.map(plain)];
+    this.note = el('p', { className: 'note' }, 'Follow keeps a control tied to its broader setting. Uncheck it for full control. Double-click a label to reset it. Drop a settings file anywhere to load it.');
+    this.root.append(el('div', { className: 'top' }, search, el('div', { className: 'tools' }, preset, tool('Save', 'Download the settings as a JSON file', () => dock.saveSettings()), tool('Open', 'Load a settings file', () => file.click()), tool('Link', 'Put these settings in the page link', () => dock.shareLink()), tool('Reset', 'Back to the defaults', () => { S.import({}); dock.toast('Back to the defaults'); }), file)), ...this.fixed, ...this.groups, this.note);
+  }
+  filter(t) {
+    for (const n of this.fixed) n.hidden = !!t; this.note.hidden = !!t;
+    for (const g of this.groups) {
+      const hit = q => q.label.toLowerCase().includes(t) || q.tip.toLowerCase().includes(t), title = g.group.title.toLowerCase().includes(t), any = g.group.params.some(hit); g.hidden = !!t && !title && !any;
+      if (t && !g.hidden && !title && any) { g.open(); g.expand?.(); } if (g.rows.length) for (const r of g.rows) r.hidden = !!t && !title && !hit(r.q); if (!t) g.details.open = false;
+    }
+    if (t) { for (const r of this.rows) r.hidden = false; } this.refresh();
+  }
+  refresh() {
+    const { tower } = this; if (this.seed !== this.root.activeElement) this.seed.value = tower.seed ?? '';
+    this.swatches.forEach((b, i) => b.setAttribute('aria-pressed', i - 1 === tower.palette)); this.rows.forEach(r => r.refresh()); this.groups.forEach(g => g.refresh());
+  }
+}
+
+/* ───────────────────────── controls ───────────────────────── */
+class TowerDock extends Widget {
+  attach(tower) {
+    this.root.append(document.getElementById('dock-template').content.cloneNode(true)); customElements.upgrade(this.root);
+    const $ = this.$ = id => this.root.getElementById(id); this.tower = tower;
+    this.panel = $('params'); Object.assign(this.panel, { tower, dock: this }); this.panel.build();
+    const act = {
+      dice: () => { tower.setSeed(newSeed()); this.mark(tower.seed); }, turn: () => tower.turn(), pause: () => { tower.paused = !tower.paused; tower.changed(); }, save: () => this.save()
+    };
+    for (const k in act) $(k).onclick = act[k];
+    const keys = { r: act.dice, t: act.turn, ' ': act.pause, s: act.save, h: () => { this.toggleAttribute('bare'); $('panel').hidePopover(); this.hint(null); }, escape: () => { if (tower.solo.length) { tower.solo = []; tower.changed(); } }, arrowup: () => tower.camTo += H, arrowdown: () => tower.camTo -= H, arrowleft: () => tower.yawTo -= Math.PI / 2, arrowright: () => tower.yawTo += Math.PI / 2 };
+    addEventListener('keydown', e => { const t = e.composedPath()[0]; if (e.metaKey || e.ctrlKey || e.altKey || t.matches?.('input,select') || (e.key === ' ' && t.matches?.('button,summary'))) return; const f = keys[e.key.toLowerCase()]; if (f) { e.preventDefault(); f(); } });
+    addEventListener('hashchange', () => this.readLink());
+    addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) this.openFile(f); });
+    this.root.addEventListener('param-hover', e => this.hint(e.detail)); $('panel').addEventListener('scroll', () => this.hint(null), { passive: true });
+    $('panel').addEventListener('toggle', () => { this.hint(null); if ($('panel').matches(':popover-open')) this.panel.refresh(); });
+    let due = 0; tower.addEventListener('change', () => due ||= requestAnimationFrame(() => { due = 0; this.sync(); })); this.sync();
+    setInterval(() => $('alt').textContent = `Storey ${tower.storey.toLocaleString()}`, 250);
+    window.claude?.use?.('downloads').then(d => this.downloads = d).catch(() => { });
+  }
+  /** Outline what a control affects, and explain it beside the panel. */
+  hint(d) {
+    const { tower } = this, tip = this.$('tip'), box = this.$('panel').getBoundingClientRect(); clearTimeout(this.tipT); tower.hot = d?.q.hot ?? []; if (tip.matches(':popover-open')) tip.hidePopover();
+    if (d?.q.tip) this.tipT = setTimeout(() => { tip.textContent = d.q.tip; tip.showPopover(); const r = d.el.getBoundingClientRect(), t = tip.getBoundingClientRect(), side = box.left > t.width + 24; tip.style.left = (side ? box.left - t.width - 10 : clamp(r.left, 8, innerWidth - t.width - 8)) + 'px'; tip.style.top = clamp(side ? r.top : r.top - t.height - 6, 8, innerHeight - t.height - 8) + 'px'; }, 280);
+  }
+  toast(text, bad = false) { const t = this.$('toast'); if (t.matches(':popover-open')) t.hidePopover(); t.textContent = text; t.classList.toggle('bad', bad); t.showPopover(); clearTimeout(this.toastT); this.toastT = setTimeout(() => t.hidePopover(), bad ? 7000 : 2600); }
+  mark(name) { try { this.last = name; history.replaceState(null, '', '#' + name); } catch { } }
+  /** A link can name a tower, or carry a whole recipe. Anything unreadable leaves the defaults and says so. */
+  async readLink() {
+    let text = location.hash.slice(1); if (!text) try { const q = new URLSearchParams(location.search); text = q.get('settings') ?? q.get('s') ?? ''; } catch { }
+    if (!text || text === this.last) return false; this.last = text;
+    if (/^[a-z]+-[a-z]+-\d+$/.test(text)) { this.tower.setSeed(text); return true; }
+    try { this.tower.load(await LinkCode.decode(text)); this.toast('Settings loaded from the link'); return true; } catch (e) { this.toast(`Couldn't use the settings in this link: ${e.message}. Showing the defaults.`, true); return false; }
+  }
+  async shareLink() {
+    try {
+      const code = await LinkCode.encode(this.tower.recipe); this.mark(code); const framed = window !== window.top;
+      let copied = false; try { await navigator.clipboard.writeText(framed ? '#' + code : location.href); copied = true; } catch { }
+      this.toast(framed ? `The settings are now in this page's address${copied ? ', and copied as a # ending for its link' : ''}` : copied ? 'Link copied' : 'The settings are now in this page\'s address');
+    } catch { this.toast('This browser can\'t make a settings link. Save a file instead.', true); }
+  }
+  async openFile(f) { try { if (f.size > 1e6) throw Error('it\'s too large'); let d; try { d = JSON.parse(await f.text()); } catch { throw Error('it isn\'t JSON'); } this.tower.load(d); this.toast(`${f.name} loaded`); } catch (e) { this.toast(`Couldn't load ${f.name}: ${e.message}`, true); } }
+  async download(filename, data) {
+    if (this.downloads) return this.downloads.save({ filename, data });
+    const a = el('a', { href: URL.createObjectURL(data), download: filename }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
+  }
+  get file() { return `isotower-${this.tower.seed.replace(/[^\w-]/g, '_')}`; }
+  async saveSettings() { try { await this.download(`${this.file}.json`, new Blob([JSON.stringify(this.tower.recipe, null, 2)], { type: 'application/json' })); this.toast('Settings saved'); } catch { this.toast('Settings not saved', true); } }
+  sync() {
+    const { tower, $ } = this; $('name').textContent = tower.seed ? tower.seed.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase()) : '';
+    if ($('panel').matches(':popover-open')) this.panel.refresh();
+    const l = tower.paused ? 'Play' : 'Pause'; $('pause').ariaLabel = l; $('pause').title = `${l} (space)`; $('pause').querySelector('use').setAttribute('href', tower.paused ? '#i-play' : '#i-pause');
+  }
+  async save() {
+    if (this.saving) return; this.saving = true;
+    try { await this.download(`${this.file}-${this.tower.storey}.png`, await this.tower.snapshot()); this.toast('Picture saved'); } catch { this.toast('Picture not saved', true); }
+    this.saving = false;
+  }
+}
+
+for (const [tag, c] of Object.entries({ 'param-slider': ParamSlider, 'param-dist': ParamDist, 'param-mix': ParamMix, 'param-linked': ParamLinked, 'param-group': ParamGroup, 'param-panel': ParamPanel, 'tower-dock': TowerDock })) customElements.define(tag, c);
+const dock = document.querySelector('tower-dock');
+try {
+  customElements.define('iso-tower', IsoTower);
+  const tower = globalThis.isotower = document.querySelector('iso-tower'), hot = window.claude?.hot;
+  if (!tower.gpu) throw Error('The renderer did not start');
+  const boot = async saved => { try { tower.start(saved?.seed ? saved : {}); } catch { tower.start({}); } dock.attach(tower); if (saved?.seed) dock.last = location.hash.slice(1); else await dock.readLink(); };
+  hot?.snapshot?.(() => tower.state);
+  hot?.ready ? hot.ready(boot) : boot(hot?.data);
+} catch (e) {
+  console.error(e);
+  document.body.append(el('p', { textContent: 'This piece needs WebGL 2, which this browser or device has turned off.', style: 'position:fixed;inset:0;display:grid;place-content:center;margin:0;padding:24px;text-align:center;font:17px system-ui;color:#2b2230' }));
+}
+</script>
+</body>
+</html>

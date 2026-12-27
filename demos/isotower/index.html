@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Isotower</title>
+<meta name="description" content="An endless isometric apartment tower that builds itself in your browser, storey by storey. What it is, how to drive it, and two versions to try.">
+<meta property="og:title" content="Isotower">
+<meta property="og:description" content="An endless isometric apartment tower that builds itself in your browser.">
+<meta property="og:image" content="https://un1tz3r0.github.io/demos/isotower/media/poster.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dosis:wght@200..800&display=swap">
+<script>
+/* Same theme choice as the main site. */
+{
+  const mq = matchMedia('(prefers-color-scheme: light)'), root = document.documentElement;
+  const apply = () => { let t = null; try { t = localStorage.getItem('theme'); } catch {} root.dataset.theme = t ?? (mq.matches ? 'light' : 'dark'); };
+  mq.addEventListener('change', apply); addEventListener('storage', apply); apply();
+  if (window !== window.top) root.classList.add('framed');
+}
+</script>
+<style>
+/* Tokens copied from the main site's index.html. */
+:root {
+  color-scheme: dark;
+  --bg: hsl(20 5% 29%);
+  --bg-sunk: hsl(20 6% 25%);
+  --bg-raised: hsl(22 6% 33%);
+  --fg: hsl(32 30% 85%);
+  --fg-strong: hsl(32 45% 93%);
+  --fg-dim: hsl(30 14% 72%);
+  --brand: hsl(30 50% 75%);
+  --line: hsl(30 15% 45%);
+  --line-soft: hsl(26 8% 39%);
+  --fill: hsl(30 30% 66%);
+  --on-fill: hsl(24 16% 11%);
+  --a0: hsl(60 66% 60%);
+  --a1: hsl(15 66% 60%);
+  --a2: hsl(210 66% 62%);
+  --a3: hsl(120 45% 55%);
+  --shadow: 0 1px 2px hsl(20 25% 5% / .28), 0 8px 22px -8px hsl(20 25% 5% / .38);
+  --shadow-lift: 0 2px 5px hsl(20 25% 5% / .3), 0 18px 40px -12px hsl(20 25% 5% / .5);
+  --rule: .5ex;
+  --hatch: repeating-linear-gradient(45deg, var(--line) 0 .5ex, transparent .5ex 3ex);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --font: Dosis, ui-rounded, system-ui, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+}
+:root[data-theme=light] {
+  color-scheme: light;
+  --bg: hsl(36 24% 90%);
+  --bg-sunk: hsl(34 18% 85.5%);
+  --bg-raised: hsl(38 32% 95.5%);
+  --fg: hsl(22 14% 19%);
+  --fg-strong: hsl(22 20% 10%);
+  --fg-dim: hsl(24 9% 36%);
+  --brand: hsl(24 32% 31%);
+  --line: hsl(30 13% 58%);
+  --line-soft: hsl(32 15% 77%);
+  --fill: hsl(26 20% 33%);
+  --on-fill: hsl(36 30% 96%);
+  --a0: hsl(48 85% 37%);
+  --a1: hsl(14 62% 49%);
+  --a2: hsl(210 58% 44%);
+  --a3: hsl(125 38% 35%);
+  --shadow: 0 1px 2px hsl(25 25% 20% / .1), 0 8px 22px -10px hsl(25 25% 20% / .22);
+  --shadow-lift: 0 2px 5px hsl(25 25% 20% / .12), 0 18px 40px -14px hsl(25 25% 20% / .3);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 1.1rem/1.55 var(--font); }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--a2); outline-offset: 3px; border-radius: .4ex; }
+img { display: block; max-inline-size: 100%; block-size: auto; }
+h1, h2, h3, p { margin: 0; }
+h2 { font: 700 clamp(1.8rem, 4vw, 2.6rem)/1.05 var(--font); color: var(--brand); text-wrap: balance; }
+h3 { font: 650 1.45rem/1.15 var(--font); color: var(--fg-strong); }
+
+.hero { position: relative; block-size: clamp(26rem, 82svh, 52rem); overflow: hidden; background: #2c2138; color: #fff; }
+.hero video { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.hero::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, hsl(290 35% 9% / .9), hsl(290 35% 9% / .35) 45%, transparent 70%); }
+.hero > div { position: absolute; z-index: 1; inset: auto 0 0; display: grid; gap: 1.6ex; justify-items: start;
+  max-inline-size: 72rem; margin-inline: auto; padding: 3rem clamp(1.2rem, 4vw, 2.5rem); }
+h1 { font: 700 clamp(3.4rem, 11vw, 7.5rem)/.9 var(--font); letter-spacing: -.01em; }
+.hero p { max-inline-size: 40ch; font-size: clamp(1.15rem, 2.3vw, 1.5rem); font-weight: 300; line-height: 1.35; }
+.back, .hold { position: absolute; z-index: 2; inset-block-start: 1.2rem; padding: .5ex 1.4ex; border: 0; border-radius: 99px; background: hsl(290 30% 9% / .6);
+  color: #fff; font: 600 .95rem/1.4 var(--font); text-decoration: none; cursor: pointer; }
+.back { inset-inline-start: 1.2rem; } .hold { inset-inline-end: 1.2rem; }
+.back:hover, .hold:hover { background: hsl(290 30% 9% / .85); }
+.framed .back { display: none; }
+
+.btn { display: inline-block; justify-self: start; padding: .7ex 2ex; border-radius: 1ex; background: var(--fill); color: var(--on-fill); font-weight: 650; text-decoration: none; }
+.btn:hover { filter: brightness(1.1); }
+.hero .btn { background: #f07c70; color: #2a1230; }
+
+main { display: grid; gap: clamp(3.5rem, 8vw, 6rem); max-inline-size: 72rem; margin-inline: auto; padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.2rem, 4vw, 2.5rem) 5rem; }
+main > section { display: grid; gap: 1.6rem; scroll-margin-block-start: 1.5rem; }
+.prose { display: grid; gap: 1.1rem; max-inline-size: 62ch; }
+.split { display: grid; gap: 2rem clamp(1.5rem, 4vw, 3.5rem); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; }
+.shot { border-radius: 1.2ex; box-shadow: var(--shadow-lift); }
+figure { margin: 0; display: grid; gap: 1ex; }
+figcaption, .note { font-size: .98rem; color: var(--fg-dim); }
+
+table { inline-size: 100%; border-collapse: collapse; }
+th, td { padding: .9ex 0; border-block-end: 1px solid var(--line-soft); text-align: start; vertical-align: top; }
+th { inline-size: 38%; padding-inline-end: 1.5ex; font-weight: 600; color: var(--fg-strong); }
+kbd { display: inline-block; min-inline-size: 1.9em; padding: 0 .6ex; border: 1.5px solid var(--line); border-block-end-width: 3px; border-radius: .6ex; font: 600 .85em/1.6 var(--font); text-align: center; }
+
+.versions article { display: grid; gap: 1.2rem; align-content: start; }
+.versions article > a:first-child { overflow: hidden; border-radius: 1.2ex; box-shadow: var(--shadow-lift); }
+.versions img { transition: transform .6s var(--ease); }
+.versions a:hover > img { transform: scale(1.03); }
+.versions ul { display: grid; gap: .7ex; margin: 0; padding-inline-start: 1.2em; }
+
+.presets { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.presets a { display: grid; gap: .8ex; font-weight: 600; text-decoration: none; }
+.presets a:hover { text-decoration: underline; }
+.presets img { border-radius: 1ex; box-shadow: var(--shadow); }
+@media (max-width: 700px) { .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .versions img { transition: none; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <video src="media/loop.mp4" poster="media/poster.jpg" muted loop playsinline aria-hidden="true"></video>
+  <a class="back" href="../../#demos">All demos</a>
+  <button class="hold" type="button">Play</button>
+  <div>
+    <h1>Isotower</h1>
+    <p>An apartment tower that never stops being built, drawn live in your browser.</p>
+    <a class="btn" href="#versions">Choose a version</a>
+  </div>
+</header>
+
+<main>
+  <section class="prose" aria-labelledby="idea">
+    <h2 id="idea">A crane, a seed and no top floor</h2>
+    <p>The crane sets down a storey, the view climbs to meet it, and the next one starts. Each floor gets its own plan, windows, pods, balconies, plumbing and residents, all generated as you go and inked with slightly unsteady outlines. There are no models or textures to download: it is geometry and shaders in WebGL 2.</p>
+    <p>Every tower grows from a seed with a name like <a href="isotower_v2.html#coral-gantry-204">coral-gantry-204</a>. In the same version, with the same settings, a seed always gives you the same building, so you can climb a hundred storeys, come back down and find everything where you left it.</p>
+  </section>
+
+  <section aria-labelledby="controls">
+    <h2 id="controls">Controls</h2>
+    <div class="split">
+      <table>
+        <tbody>
+          <tr><th scope="row">Climb or descend</th><td>Scroll, drag up and down, or <kbd>↑</kbd> <kbd>↓</kbd> for one storey</td></tr>
+          <tr><th scope="row">Turn the tower</th><td>Drag sideways, <kbd>←</kbd> <kbd>→</kbd>, or <kbd>T</kbd> for a quarter turn</td></tr>
+          <tr><th scope="row">Zoom</th><td>Pinch, or <kbd>Ctrl</kbd> and scroll</td></tr>
+          <tr><th scope="row">New tower</th><td><kbd>R</kbd></td></tr>
+          <tr><th scope="row">Pause</th><td><kbd>Space</kbd></td></tr>
+          <tr><th scope="row">Save a PNG</th><td><kbd>S</kbd>, re-rendered at up to 3840 pixels on the long side</td></tr>
+          <tr><th scope="row">Hide the controls</th><td><kbd>H</kbd></td></tr>
+        </tbody>
+      </table>
+      <figure>
+        <img class="shot" src="media/panel.jpg" width="1280" height="800" loading="lazy" alt="Version 2 running, with the toolbar at the bottom and the settings panel open on the right">
+        <figcaption>The toolbar has buttons for a new tower, turning, pausing and saving. The last one opens the settings, shown here in v2.</figcaption>
+      </figure>
+    </div>
+    <p class="note">These work the same in both versions. If your system asks for reduced motion, the tower starts paused.</p>
+  </section>
+
+  <section class="versions" id="versions" aria-labelledby="versions-h">
+    <h2 id="versions-h">Two versions</h2>
+    <p class="prose">Below is the same seed at the same height in each. The palette, the backdrop and the crane match; the architecture does not, because v2 has a larger set of parts and rules for placing them.</p>
+    <div class="split">
+      <article>
+        <a href="isotower_v1.html#coral-gantry-204" tabindex="-1" aria-hidden="true"><img src="media/v1.jpg" width="960" height="1080" loading="lazy" alt=""></a>
+        <h3>v1: the short panel</h3>
+        <ul>
+          <li>14 sliders and seven palette choices, all in one short panel</li>
+          <li>Rounder and leafier out of the box, with a simpler set of parts</li>
+          <li>The address remembers the seed when you roll a new tower, but not your slider settings</li>
+        </ul>
+        <a class="btn" href="isotower_v1.html">Open v1</a>
+      </article>
+      <article>
+        <a href="isotower_v2.html#coral-gantry-204" tabindex="-1" aria-hidden="true"><img src="media/v2.jpg" width="960" height="1080" loading="lazy" alt=""></a>
+        <h3>v2: control over every part</h3>
+        <ul>
+          <li>192 controls, with search; pointing at one outlines the parts it affects</li>
+          <li>One Clutter slider takes the whole building from clean and quiet to chaos, and any part can break away from it</li>
+          <li>Adds scaffolds, ladders, hatches, flagpoles, antennas, flowers, ferns and ivy, and gives pipes and ducts proper runs</li>
+          <li>Eight themed presets, and settings you can save to a file or share as a link</li>
+        </ul>
+        <a class="btn" href="isotower_v2.html">Open v2</a>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="presets">
+    <h2 id="presets">Or start v2 from a preset</h2>
+    <ul class="presets">
+      <li><a href="isotower_v2.html#iso-ixgeccwdeaiilyn3xt22jrgss3rb26uiigtuceavtwtiwmdxf5xnfxpd4pyr7ygw4ciunvp2suhmelt5urnoahlbrbchqdgoxjsc4mmvnv4tqea2m5irk6f4kji4zj3kflnyapyq6jdvl6u4hp6huwm7i3qbbjhine3sgnfjfxfut3tkqtmpspkdp66zxwip"><img src="media/quiet.jpg" width="480" height="600" loading="lazy" alt="A plain white and mint tower with little attached to it">Quiet</a></li>
+      <li><a href="isotower_v2.html#iso-jxfmccwcgaielul7phvvjlec2swp3ekqt6srrezqgouzjet7s5xivo6l4fxarjoamplgz6klqhbufujze74n4qoje46f4fgjkw5ssjetww57may4jkediiz4dzk57wdhwm4u2cv7mggnldfs44bh6pqnzuqyyi4tdv2g6dutsce3ehtynehilokedz2gwdrrpsfp4sllh4"><img src="media/kowloon.jpg" width="480" height="600" loading="lazy" alt="A dense tower crowded with pipes, stairs, signs and scaffolding">Kowloon</a></li>
+      <li><a href="isotower_v2.html#iso-mwhec3qdeegel37s24hju2m2urszs22ulxiazgsyewamabfvepxf5ekjwlu65673zf7awtem2dqbyjcutnalrwuuhf4oremqvwo2bymmc6n7zrsi4jznshaoebcohleiqxdndfl4i2dulwgpdf5eccwfj7wophvp2brshhc4cgy6txqmnlnwrrku4zpxxlz7a222peig6w7khf6pi2uozj2qwpfpfyy62cbmy7xo4mvudddtvovsjdvxeskvp7iyskoegb7xqsneynfxq7inxvqil7dj3athtok3tbhc4vu5m3ldtd7pk353y7rjx64ve7pnuhy"><img src="media/capsule-hotel.jpg" width="480" height="600" loading="lazy" alt="Rounded pink storeys studded with capsule pods">Capsule hotel</a></li>
+      <li><a href="isotower_v2.html#iso-jwimw3uegagel77fvy6qrjxnbdsuhowpqbf23brejigncchf36v7iqn3wohy5llld6yddqsaolifaoebwbz4uer4zramrtbtbtwhvz3utgwbn2z6f3rqqqvurzkrsbvp5tolniwjvlrjoddtecc43t7cs5lo6md5evgnnkzy3y473qfbpnxnq3nke7v3xynfclwdjmoxh5lass3c62ob4j7my5fhbyxzlr323bh3ezxo5xwe45j3yvkcce7ypev3vqh7oo3qecfv6wt3ewuhkdxgrgidksmexei3jshxc5rer6q6tlmbgsvs2f7j2b3tvuwqftyl47hk4yp3c542znl6ai"><img src="media/brutalist.jpg" width="480" height="600" loading="lazy" alt="Square beige slabs with long strip windows">Brutalist</a></li>
+      <li><a href="isotower_v2.html#iso-owg5c2weeaiel73ftzt4ljcj3h5bk7k77jqoheckrwfi5wjorp7v5bgwf2cl5sm4oo6hpubrqibjwa4hfmsubwbjmuntzkabeejrsufqqwog6j5gst2efj3zdaasc2shzqcauxs53gqlttgwv4m5ihiwk6mctnphbzfivojcvse4qu527upcwqvecaoxk25ibdx5uloblpfee35bpdxfbhs3cdgd7qggmpzde53swwdd67waiwfgcqrjtziyu4oc4gwvxdx47ktz24mshdfeoyknuhcp47y3gzs6dq3q3po4sh2bfoodnbwsae63lcf6hdusywh3z76bbvp2bu"><img src="media/refinery.jpg" width="480" height="600" loading="lazy" alt="A tower wrapped in bundles of pipes">Refinery</a></li>
+      <li><a href="isotower_v2.html#iso-mxfeccwcgakelun5xryvvdcfsdwmcroe6ziqfyjhetpuulozxpcecj6of2dxxqhhbsdvbe5gg4fqynuwdkjmawmdjixhbufq7a4dy7m4spwmgzdbsb62ikxb6aekf2flnkillqq5tdruxfnf44dhognhm2ybmusy6yj67n3gscmxfzdjw2nrnmuogv6h4lw5v7o3oid73znpwaq"><img src="media/overgrown.jpg" width="480" height="600" loading="lazy" alt="A tower buried in ivy and hanging vines">Overgrown</a></li>
+      <li><a href="isotower_v2.html#iso-nwimc3qcgegej73fzyqvubfusarx7yro5y3fescm5rssxip4hnnfilnc5xgzunztdl4qmesbidkgezpcbkdswv4neur2yhmu7gcibsyy3fleffmenx23n3paecknrdarobgkg7tbg2n4kpbiyigx2gwnxdhoofnb6pn6mqd5z7mx5jfv342apyjcrel5oyoxdqjj2rix5f6zmpri6usuovsp44zc4hm574c2ohht6bwgwdu7redct2lpol7qfj4yj4xyrp5nsj5i2q36n3m6yhvb7fh76ldj5uha"><img src="media/festival.jpg" width="480" height="600" loading="lazy" alt="A pink tower with awnings, signs and lit windows">Festival</a></li>
+      <li><a href="isotower_v2.html#iso-mwheccudgakej3zs5mulljilooen4imyn4ner42d73lvejdxf4xcyblxyontoma3lqu3bcgczjx2umcyvffoidb3daejdb4fxcsj2tdoty47s3qymfifyisvqlcshbvhmj3vkyyoak5wcsulflkt3lvqs77nudccexffipyhnqdhhznmh7u54dakppu53c4xh47oz27exstxv2tozxqdq5rky7lnufy"><img src="media/under-construction.jpg" width="480" height="600" loading="lazy" alt="A dark teal tower behind scaffolding at night">Under construction</a></li>
+    </ul>
+  </section>
+</main>
+
+<script>
+const video = document.querySelector('.hero video'), hold = document.querySelector('.hold');
+const label = () => hold.textContent = video.paused ? 'Play' : 'Pause';
+video.addEventListener('play', label); video.addEventListener('pause', label);
+hold.addEventListener('click', () => video.paused ? video.play() : video.pause());
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) video.play().catch(() => {});
+</script>
+</body>
+</html>

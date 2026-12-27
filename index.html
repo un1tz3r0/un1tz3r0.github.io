@@ -486,7 +486,7 @@ noscript p { padding: 4ex; }
         </div>
       </div>
     </section>
-    <noscript><p>This site draws its timeline, activity log and demos with JavaScript. The demos also work on their own: <a href="demos/riso/">Riso separation lab</a>, <a href="demos/windchime/">Windchime</a>, <a href="paisl/index.html">Paisl</a>, <a href="squid/index.html">Squid</a>, <a href="audio/index.html">X-Fade</a>.</p></noscript>
+    <noscript><p>This site draws its timeline, activity log and demos with JavaScript. The demos also work on their own: <a href="demos/isotower/">Isotower</a>, <a href="demos/riso/">Riso separation lab</a>, <a href="demos/windchime/">Windchime</a>, <a href="paisl/index.html">Paisl</a>, <a href="squid/index.html">Squid</a>, <a href="audio/index.html">X-Fade</a>.</p></noscript>
   </main>
 
   <footer class="rail">
@@ -2038,6 +2038,9 @@ function demoCard(d) {
       p ? h('a', { class: 'btn', href: `#projects/${encodeURIComponent(p.id)}` }, 'About the project') : null));
 }
 
+// Demos marked featured lead the home carousel: a poster (or the thumbnail) with an optional short capture playing over it.
+const demoSlide = d => ({ media: { src: d.poster ?? d.thumb, loop: d.loop }, href: `#demos/${d.id}`, kicker: 'Demo', title: d.title, subtitle: d.subtitle, text: d.summary, cta: 'Play', ctaIcon: 'play' });
+
 function renderProjects() {
   const ps = m.projects, years = new Date().getFullYear() - new Date(Math.min(...ps.map(p => p.first)) * DAY).getUTCFullYear();
   $('#project-stats').innerHTML = [`<span><b>${ps.filter(p => p.group !== 'forks').length}</b> projects</span>`, `<span><b>${sum(ps.map(p => p.commits)).toLocaleString()}</b> commits</span>`,
@@ -2296,12 +2299,12 @@ async function renderHome() {
   $('#home-tagline').textContent = s.tagline ?? '';
   $('#home-links').replaceChildren(...(s.links ?? []).map(l => h('a', { class: 'btn', href: l.url, target: '_blank', rel: 'noopener me' }, l.icon ? icon(l.icon) : null, l.label)));
   const [g, vs] = await Promise.all([initGallery(), initVideos()]);
-  // Featured albums and videos take turns in the carousel; with nothing featured, the newest of each stand in.
+  // After any featured demos, featured albums and videos take turns in the carousel; with nothing featured, the newest of each stand in.
   const fa = g.albums.filter(a => a.featured), fv = vs.filter(v => v.featured);
   const [as, vv] = fa.length || fv.length ? [fa, fv] : [g.albums.slice(0, 3), vs.slice(0, 3)];
   const slides = [];
   for (let i = 0; i < Math.max(as.length, vv.length); i++) slides.push(...[as[i] && albumSlide(as[i]), vv[i] && videoSlide(vv[i])].filter(Boolean));
-  $('#home-hero').slides = slides;
+  $('#home-hero').slides = [...m.demos.filter(d => d.featured && d.path).map(demoSlide), ...slides];
   const shelf = (sel, kids) => { $(sel).hidden = !kids.length; $(`${sel} > :last-child`).replaceChildren(...kids); };
   shelf('#home-videos', vs.slice(0, 3).map(v => videoCard(v)));
   shelf('#home-albums', g.albums.slice(0, 4).map(albumCard));

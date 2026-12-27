@@ -51,7 +51,7 @@ checkout of its own, then commits and pushes. If `[media]` sets `remote` and `ba
 | File | Written by | What it is |
 | --- | --- | --- |
 | `data/projects.json` | you | Projects, groups and how they relate. Repos you don't list still show up, under *Other repos* or *Forks*. |
-| `data/demos.json` | you | The demos shelf; entries with a `build` table are built by `sitekit demos`. |
+| `data/demos.json` | you | The demos shelf; entries with a `build` table are built by `sitekit demos`, and ones marked `featured` lead the home page carousel (`poster`, `loop` and `subtitle` dress the slide). |
 | `data/site.json` | you | Name, tagline, about text and links. |
 | `data/gallery.json` | `sitekit gallery` | Albums, and gallery images newest first; web copies in `gallery/`. |
 | `data/videos.json` | `sitekit video` | The videos section: YouTube videos in page order. |
