@@ -38,10 +38,12 @@ SHOWN = {'image': 'still'}
 DATE = re.compile(r'\d{4}(-\d{2}(-\d{2})?)?')
 COVER = ('collage', 'random')
 
-IMAGE_FIELDS = ('title', 'caption', 'alt', 'date', 'location', 'hidden')
-ALBUM_FIELDS = ('title', 'subtitle', 'description', 'date', 'location', 'featured', 'hidden', 'cover', 'thumb')
-IMAGE_NOTES = {'alt': 'what the image shows, for screen readers', 'date': 'YYYY, YYYY-MM or YYYY-MM-DD', 'hidden': 'kept, but left off the site'}
-ALBUM_NOTES = {'date': 'YYYY, YYYY-MM or YYYY-MM-DD', 'featured': "in the gallery's and the home page's carousels",
+IMAGE_FIELDS = ('title', 'caption', 'alt', 'date', 'location', 'projects', 'hidden')
+ALBUM_FIELDS = ('title', 'subtitle', 'description', 'date', 'location', 'projects', 'featured', 'hidden', 'cover', 'thumb')
+PROJECTS_NOTE = 'ids of the projects it shows, linked from the site as chips'
+IMAGE_NOTES = {'alt': 'what the image shows, for screen readers', 'date': 'YYYY, YYYY-MM or YYYY-MM-DD', 'hidden': 'kept, but left off the site',
+               'projects': PROJECTS_NOTE}
+ALBUM_NOTES = {'date': 'YYYY, YYYY-MM or YYYY-MM-DD', 'featured': "in the gallery's and the home page's carousels", 'projects': PROJECTS_NOTE,
                'hidden': 'kept, but left off the site', 'cover': '"collage", "random", or a list of image ids to cycle through',
                'thumb': '"collage", "random", or one image id'}
 
@@ -214,6 +216,26 @@ def check_date(v: str | None) -> str | None:
     return v or None
 
 
+def project_catalog(site: Path) -> list[dict]:
+    """The projects a gallery image or album can link to, as the site lists them: data/projects.json's own, then each
+    repository in data/github.json that none of them claims or ignores, by its full name."""
+    p, g = read_json(site / 'data' / 'projects.json', {}), read_json(site / 'data' / 'github.json', {})
+    listed = [{'id': x['id'], 'title': x.get('title', x['id']), 'group': x.get('group', 'other')} for x in p.get('projects', [])]
+    claimed = {r for x in p.get('projects', []) for r in x.get('repos', [])} | set(p.get('ignore', []))
+    auto = [{'id': n, 'title': n.split('/')[-1], 'group': 'forks' if r.get('fork') else 'other'}
+            for n, r in g.get('repos', {}).items() if n not in claimed]
+    return listed + auto
+
+
+def check_projects(site: Path, ids) -> list[str]:
+    """Project ids, once each, in order; any the site doesn't list is a Problem."""
+    ids = list(dict.fromkeys(x.strip() for x in ([ids] if isinstance(ids, str) else ids or []) if x and x.strip()))
+    known = {p['id'] for p in project_catalog(site)}
+    if unknown := [x for x in ids if x not in known]:
+        raise Problem(f'no project {", ".join(map(repr, unknown))}: use an id from data/projects.json, or a repo as owner/name')
+    return ids
+
+
 def assign(obj: dict, fields: dict) -> bool:
     """Set fields, dropping empty ones; True if anything changed."""
     before = dict(obj)
@@ -280,6 +302,9 @@ class Gallery:
     def albums_of(self, id_: str) -> list[str]:
         return [a['id'] for a in self.albums if id_ in a['items']]
 
+    def checked(self, fields: dict) -> dict:
+        return {**fields, 'projects': check_projects(self.site, fields['projects'])} if 'projects' in fields else fields
+
     # -- saving --
 
     def save(self, what: str) -> None:
@@ -304,7 +329,7 @@ class Gallery:
         """Encode new files into the gallery, newest first by name, and put them (and any that were already there) in
         the `to` albums. With `refresh`, files already in the gallery are encoded again in place."""
         albums = [self.album(a) for a in to]
-        fields = {k: v for k, v in (fields or {}).items() if v not in (None, '', False)}
+        fields = {k: v for k, v in self.checked(fields or {}).items() if v not in (None, '', False, [])}
         check_date(fields.get('date'))
         if id_ and slug(id_) in self.ids and not refresh:
             raise Problem(f'there is already an image {slug(id_)!r}')
@@ -405,13 +430,14 @@ class Gallery:
         item = self.image(id_)
         if not fields:
             fields = self.editor(item, IMAGE_FIELDS, 'caption', IMAGE_NOTES)
-        changed = assign(item, fields)
+        changed = assign(item, self.checked(fields))
         if changed:
             self.save(f'edit {id_}')
         return [f'{id_}: ' + ('saved' if changed else 'no change')]
 
     def editor(self, obj: dict, keys: tuple, body: str, notes: dict) -> dict:
-        shown = {k: obj.get(k, False if k in ('hidden', 'featured') else 'collage' if k in ('cover', 'thumb') else '') for k in keys if k != body}
+        blank = {'hidden': False, 'featured': False, 'cover': 'collage', 'thumb': 'collage', 'projects': []}
+        shown = {k: obj.get(k, blank.get(k, '')) for k in keys if k != body}
         got, text = parse(edit_in_editor(render(shown, obj.get(body, ''), notes), obj['id']))
         unknown = set(got) - set(keys)
         if unknown:
@@ -528,7 +554,7 @@ class Gallery:
         new = check_album_id(id_, (a['id'] for a in self.albums), self.ids)
         album = {'id': new, 'title': id_ if id_ != new else new.replace('-', ' ').title(), 'items': self.pick(refs) if refs else [],
                  'created': now(), 'updated': now()}
-        assign(album, fields or {})
+        assign(album, self.checked(fields or {}))
         self.albums.append(album)
         if at:
             ids = move([a['id'] for a in self.albums], [new], at, {})
@@ -562,6 +588,7 @@ class Gallery:
         a = self.album(ref)
         if not fields:
             fields = self.editor(a, ALBUM_FIELDS, 'description', ALBUM_NOTES)
+        fields = self.checked(fields)
         for k in ('cover', 'thumb'):
             if k in fields and fields[k] is not None:
                 fields[k] = self.cover_spec(fields[k], single=k == 'thumb')

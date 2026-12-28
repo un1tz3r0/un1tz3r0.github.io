@@ -139,6 +139,22 @@ def test_fields_flags_and_mistakes(site):
         g.set_cover('trip', ['p1', 'p2'], thumb=True)
 
 
+def test_project_links(site):
+    (site / 'data' / 'projects.json').write_text(json.dumps({'projects': [{'id': 'riso', 'title': 'Riso', 'repos': ['me/riso']}], 'ignore': ['me/junk']}))
+    (site / 'data' / 'github.json').write_text(json.dumps({'repos': {'me/riso': {}, 'me/junk': {}, 'me/tool': {}}}))
+    assert [p['id'] for p in G.project_catalog(site)] == ['riso', 'me/tool']
+    g = G.Gallery(site)
+    g.edit_image('p1', {'projects': ['riso', ' me/tool ', 'riso', '']})
+    g.create('trip', ['p1'], {'projects': ['riso']})
+    data = reload(site)
+    assert next(i for i in data['items'] if i['id'] == 'p1')['projects'] == ['riso', 'me/tool']
+    assert data['albums'][0]['projects'] == ['riso']
+    with pytest.raises(Problem, match="no project 'me/junk'"):
+        g.edit_album('trip', {'projects': ['me/junk']})
+    g.edit_image('p1', {'projects': ['']})               # --project '' clears the list
+    assert 'projects' not in next(i for i in reload(site)['items'] if i['id'] == 'p1')
+
+
 def test_exif_date(tmp_path):
     # A minimal big-endian EXIF block: IFD0 points at an Exif IFD holding DateTimeOriginal.
     import struct

@@ -409,8 +409,11 @@ web = "counts"
 
 The gallery holds **images**: stills, loops (animated GIFs and short silent clips) and video files. **Albums** arrange
 them. An album is an ordered list of image ids, so one image can sit in several albums. Each album has a title,
-subtitle, markdown description, date, location, cover and thumbnail. Everything lives in `data/gallery.json`, with the
-web copies in `gallery/`. Every command commits what it changes, unless you pass `--no-commit`.
+subtitle, markdown description, date, location, cover and thumbnail. Images and albums can both name the **projects**
+they show (`--project ID`, repeatable): the site links each one as a chip under the album's story or the image's
+caption. An id is one from `data/projects.json`, or `owner/name` for a repository the site lists on its own. Everything
+lives in `data/gallery.json`, with the web copies in `gallery/`. Every command commits what it changes, unless you pass
+`--no-commit`.
 
 ```sh
 sitekit gallery album create "Summer Trip" --subtitle "Lisbon, June 2021" --location Lisbon
@@ -421,6 +424,7 @@ sitekit gallery ls summer-trip                                 # one album's ima
 sitekit gallery album edit summer-trip                         # every field, plus the story, in $EDITOR
 sitekit gallery album cover summer-trip '#1' '#4' '#9'         # covers to cycle through on the album page
 sitekit gallery album feature summer-trip                      # into the carousels on the gallery and home pages
+sitekit gallery image edit animout-12 --project riso --project overlay  # link the projects it shows
 sitekit gallery image move '#9' first --in summer-trip
 sitekit gallery album download summer-trip -o ~/Desktop/trip   # numbered in album order
 ```
@@ -446,9 +450,9 @@ file that's already in the gallery with `--to` just files it into that album.
 
 | Images: `sitekit gallery image …` | |
 | --- | --- |
-| `add SOURCE… [--to ALBUM]… [--at POS] [--title --caption --alt --date --location --id --hidden]` | files, folders or URLs (`gallery add` for short) |
+| `add SOURCE… [--to ALBUM]… [--at POS] [--title --caption --alt --date --location --project… --id --hidden]` | files, folders or URLs (`gallery add` for short) |
 | `ls [REF…] [--in ALBUM]` | list, with the albums each is in |
-| `edit REF [--title --caption --alt --date --location]` | no options: `$EDITOR`; `''` clears a field; `--caption @file.md` or `-` reads it |
+| `edit REF [--title --caption --alt --date --location --project…]` | no options: `$EDITOR`; `''` clears a field; `--caption @file.md` or `-` reads it |
 | `show REF…` / `hide REF…` | hidden images stay in the data (the repo is public) but the site leaves them out |
 | `move REF… POS [--in ALBUM]` | reorder in the gallery or in one album |
 | `rename REF NEW` | new id; files and album places follow |
@@ -458,7 +462,7 @@ file that's already in the gallery with `--to` just files it into that album.
 
 | Albums: `sitekit gallery album …` | |
 | --- | --- |
-| `create NAME [REF…] [--title --subtitle --description --date --location --featured --hidden --at POS]` | |
+| `create NAME [REF…] [--title --subtitle --description --date --location --project… --featured --hidden --at POS]` | |
 | `edit ALBUM [same options] [--cover SPEC…] [--thumb SPEC]` | no options: `$EDITOR` |
 | `add ALBUM REF… [--at POS]` · `remove ALBUM REF…` | file images in, take them out (they stay in the gallery) |
 | `move ALBUM… POS` · `sort ALBUM [--by date\|added\|title\|id\|random] [--reverse]` | the albums' order, an album's order |
@@ -478,6 +482,9 @@ sitekit gallery editor ~/Pictures/riso          # albums, images and their words
 manager's *Open With* menu for images, videos and folders. Launched that way, or with `--pulse`, they work on pulse's
 site checkout (`site` in `pulse.toml`). From a terminal inside a checkout, they work on that one. Started from the
 app grid with no files, *Send to Gallery* asks for them first.
+
+In the editor, the album header and each image's fields card have a row of project chips: × unlinks one, and + opens a
+search over the site's projects to link another.
 
 `send` is a short wizard. It offers the album you last filed into, or a new album with a name, address and markdown
 description. Then it encodes the files into the album and commits, like `gallery add --to`. Files already in the

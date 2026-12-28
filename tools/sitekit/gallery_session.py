@@ -18,7 +18,7 @@ from pathlib import Path, PurePosixPath
 from . import gitremote, mirror
 from .common import digest, expand, now, read_json, run, slug, write_json
 from .gallery import (DATE, IMAGE_FIELDS, MEDIA, Gallery, assign, check_album_id, check_date, encode, ffmpeg, file_sha,
-                      fit, natural)
+                      fit, natural, project_catalog)
 from .listing import Problem
 
 # Keys sitekit writes itself; everything else on an image is a field you edit, in the order you put it.
@@ -197,6 +197,7 @@ class Session:
     def load(self) -> None:
         masters = expand(self.media['masters']) if self.media.get('masters') else None
         self.g = Gallery(self.site, self.media.get('base', ''), masters)
+        self.projects = project_catalog(self.site)  # what an image or album can link to: [{id, title, group}]
         self.pending: dict[str, dict] = {}      # provisional id → item dict, not yet encoded
         self.sources: dict[str, Path] = {}      # provisional id → the file it comes from
         self.deleted: list[dict] = []           # items whose web copies go at the next save

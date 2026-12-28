@@ -57,6 +57,10 @@ CSS = '''
 .fields-panel row { padding: 2px 0; }
 .fields-panel .key { font-size: 0.85em; font-weight: 600; opacity: 0.75; }
 .album-header { padding: 0; }
+.pchip { border-radius: 99px; padding: 0 0 0 10px; background: alpha(currentColor, 0.08); }
+.pchip button { min-height: 22px; min-width: 22px; padding: 0; }
+.pchip.unknown { color: @warning_color; }
+.pchips flowboxchild { padding: 0; }
 .dim { opacity: 0.6; }
 '''
 
@@ -189,6 +193,78 @@ def text_view(text: str, on_change: Callable[[str], None], lines: int = 4) -> Gt
     scroll.add_css_class('card')
     scroll.view = view
     return scroll
+
+
+class ProjectChips(Gtk.Box):
+    """The projects an image or album shows: a chip for each, × to unlink it, and + to link one from the site's list,
+    found by typing. Calls on_change with the new list of ids."""
+
+    def __init__(self, catalog: list[dict], on_change: Callable[[list[str]], None]):
+        super().__init__(spacing=4)
+        self.catalog, self.on_change, self.ids = {p['id']: p for p in catalog}, on_change, []
+        self.flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, hexpand=True, row_spacing=4, column_spacing=4,
+                                max_children_per_line=12, valign=Gtk.Align.CENTER)
+        self.flow.add_css_class('pchips')
+        self.none = label('No projects', 'dim', 'caption', hexpand=True)
+        self.search = Gtk.SearchEntry(placeholder_text='Find a project')
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, activate_on_single_click=True)
+        self.list.add_css_class('navigation-sidebar')
+        for p in catalog:
+            row = Gtk.ListBoxRow()
+            row.id, row.text = p['id'], f"{p['title']} {p['id']}".lower()
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_start=4, margin_end=4)
+            box.append(label(p['title']))
+            box.append(label(p['id'], 'caption', 'dim'))
+            row.set_child(box)
+            self.list.append(row)
+        self.list.set_filter_func(lambda r: r.id not in self.ids and all(w in r.text for w in self.search.get_text().lower().split()))
+        self.list.connect('row-activated', lambda _l, r: self.add(r.id))
+        self.search.connect('search-changed', lambda *_: self.list.invalidate_filter())
+        self.search.connect('activate', lambda *_: (r := self.first()) and self.add(r.id))
+        pane = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, width_request=280)
+        pane.append(self.search)
+        pane.append(Gtk.ScrolledWindow(child=self.list, hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True,
+                                       max_content_height=320))
+        self.popover = Gtk.Popover(child=pane)
+        self.popover.connect('show', lambda *_: (self.search.set_text(''), self.list.invalidate_filter(), self.search.grab_focus()))
+        self.button = Gtk.MenuButton(icon_name='list-add-symbolic', tooltip_text='Link a project', popover=self.popover, valign=Gtk.Align.CENTER)
+        self.button.add_css_class('flat')
+        for w in (self.flow, self.none, self.button):
+            self.append(w)
+
+    def first(self) -> Gtk.ListBoxRow | None:
+        n = 0
+        while (r := self.list.get_row_at_index(n)) and not r.get_child_visible():
+            n += 1
+        return r
+
+    def set(self, ids: list[str]) -> None:
+        self.ids = list(ids or [])
+        self.flow.remove_all()
+        for id_ in self.ids:
+            p = self.catalog.get(id_)
+            chip = Gtk.Box(spacing=2, tooltip_text=id_ if p else f'{id_}: the site lists no such project, so it shows no link')
+            chip.add_css_class('pchip')
+            if not p:
+                chip.add_css_class('unknown')
+            chip.append(label(p['title'] if p else id_, valign=Gtk.Align.CENTER))
+            rm = Gtk.Button(icon_name='window-close-symbolic', tooltip_text='Unlink this project')
+            rm.add_css_class('flat')
+            rm.add_css_class('circular')
+            rm.connect('clicked', lambda _b, x=id_: self.change([i for i in self.ids if i != x]))
+            chip.append(rm)
+            self.flow.append(chip)
+        self.flow.set_visible(bool(self.ids))
+        self.none.set_visible(not self.ids)
+
+    def add(self, id_: str) -> None:
+        self.popover.popdown()
+        if id_ not in self.ids:
+            self.change([*self.ids, id_])
+
+    def change(self, ids: list[str]) -> None:
+        self.set(ids)
+        self.on_change(list(ids))
 
 
 # ---- drag and drop ----
@@ -464,6 +540,14 @@ class AlbumHeader(Gtk.Box):
             self.entries = {}
             for key, title in (('title', 'Title'), ('subtitle', 'Subtitle')):
                 self.card.append(self.entry(key, title))
+            row = Adw.PreferencesRow(activatable=False)
+            box = Gtk.Box(spacing=12, margin_start=12, margin_end=6, margin_top=6, margin_bottom=6)
+            box.append(label('Projects', 'dim'))
+            chips = ProjectChips(s.projects, lambda ids: self.set('projects', ids))
+            chips.set(album.get('projects', []))
+            box.append(chips)
+            row.set_child(box)
+            self.card.append(row)
             more = Adw.ExpanderRow(title='Details', subtitle=self.summary(album))
             for key, title in (('date', 'Date (YYYY, YYYY-MM or YYYY-MM-DD)'), ('location', 'Location')):
                 more.add_row(self.entry(key, title))
@@ -752,6 +836,11 @@ class FieldsPanel(Gtk.Box):
         self.info = label('', 'caption', 'dim', wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, ellipsize=Pango.EllipsizeMode.NONE,
                           max_width_chars=38, margin_start=4, selectable=True)
         inner.append(self.info)
+        self.chips_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=4)
+        self.chips_box.append(label('projects', 'key', tooltip_text=IMAGE_NOTES['projects']))
+        self.chips = ProjectChips(win.session.projects, lambda _ids: self.apply())
+        self.chips_box.append(self.chips)
+        inner.append(self.chips_box)
         self.rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self.rows.add_css_class('boxed-list')
         scroll = Gtk.ScrolledWindow(child=self.rows, hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True,
@@ -784,8 +873,10 @@ class FieldsPanel(Gtk.Box):
         if item:
             self.title.set_label(item['id'])
             self.info.set_label(info)
+            self.chips.set(item.get('projects', []))
             for k, v in Session.fields(item):
-                self.rows.append(FieldRow(self, k, v))
+                if k != 'projects':
+                    self.rows.append(FieldRow(self, k, v))
         self.loading = False
         self.sync()
 
@@ -804,7 +895,7 @@ class FieldsPanel(Gtk.Box):
     def fill_menu(self) -> None:
         have = {r.key for r in self.all_rows()}
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=4, margin_end=4, margin_top=4, margin_bottom=4)
-        for k in known_fields({k: 1 for k in have}):
+        for k in known_fields({k: 1 for k in have | {'projects'}}):
             b = Gtk.Button(label=k, tooltip_text=IMAGE_NOTES.get(k))
             b.add_css_class('flat')
             b.get_child().set_xalign(0)
@@ -863,6 +954,7 @@ class FieldsPanel(Gtk.Box):
             bad = r.key == 'date' and bool(v) and not DATE.fullmatch(str(v))
             r.mark(bad)
             fields.append((r.key, self.item.get('date') if bad else v))
+        fields.append(('projects', self.chips.ids))
         try:
             Session.set_fields(self.item, fields)
         except Problem as e:
