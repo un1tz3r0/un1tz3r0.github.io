@@ -39,7 +39,7 @@
    "summary": "A command-line tool that splits music into loops on the downbeats, with madmom doing the beat tracking."},
 
   {"id": "isotower", "title": "Isotower", "group": "graphics", "spans": [["2026-12-26", "2026-12-27"]], "demo": "isotower", "tags": ["javascript", "webgl2", "procedural"],
-   "summary": "An endless isometric apartment tower that builds itself storey by storey in WebGL, in inked outlines and pastel palettes. Every seed is a different building, in two versions: a simple one, and one with 192 controls."},
+   "summary": "An endless isometric apartment tower that builds itself storey by storey in WebGL, in inked outlines and pastel palettes. Every seed is a different building, with 260 controls, themed presets, shareable settings and 3D export for Blender."},
   {"id": "riso", "title": "Riso separation lab", "group": "graphics", "spans": [["2026-10", "2026-10"]], "demo": "riso", "tags": ["javascript", "webgl2", "print"],
    "summary": "Separates any image into risograph ink layers in the browser, with a WebGL filter stack, halftone screens, misregistration, presets and print-ready export."},
   {"id": "overlay", "title": "Overlay Studio", "group": "graphics", "repos": ["un1tz3r0/video-overlay-animation-studio"], "spans": [["2026-10-21", null]], "demo": "overlay", "status": "in progress", "tags": ["javascript", "three.js", "webcodecs"],
