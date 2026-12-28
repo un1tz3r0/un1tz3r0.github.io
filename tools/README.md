@@ -90,6 +90,43 @@ yet; `sitekit push` pushes now. `--no-commit` (before the command, as in `siteki
 changes uncommitted, for scripts that commit `data/` themselves. If the commit fails (no git identity, a hook), the
 command says so and the files stay written.
 
+## Editing from the browser: admin/
+
+`admin/` is an editor that runs on the live site: compose posts, statuses, links and media for the activity log,
+edit or upload any file in the repo, then commit it all to `master` in one commit through the GitHub API. There is no
+server and nothing to register or deploy. You need a GitHub token and a password of your choosing.
+
+### Setting up a browser
+
+Do this once in each browser, and again when the token expires:
+
+1. Open `/admin/` and choose *Get a token from GitHub*. GitHub's form opens with the name, a 90-day expiry and
+   *Contents: Read and write* filled in.
+2. Under *Repository access*, pick *Only select repositories* and choose this repository (the link can't do that for
+   you). Generate the token and copy it.
+3. Paste it into the page, choose a password, and save.
+
+From then on, the password opens the editor.
+
+- **Where the token is:** encrypted in that browser's `localStorage` (PBKDF2-SHA256, 1,000,000 rounds, then
+  AES-256-GCM), never in the repo. Opened, it is only in memory: reloading, *Lock*, or 30 minutes without use asks for
+  the password again. A forgotten password can't be recovered; make a new token.
+- **Scope:** the page takes only fine-grained tokens (`github_pat_…`), and tries a new one out by writing a blob that no
+  commit refers to. It can't tell whether a token also reaches *other* repositories, so step 2 matters. Without
+  *Workflows* permission, files under `.github/workflows/` can't be changed from the browser.
+- **Ending it:** *Session › Forget it in this browser* removes the encrypted token. The token itself works until it
+  expires or you delete it in *GitHub › Settings › Developer settings › Fine-grained tokens*.
+- **Expiry:** GitHub doesn't let a page read a token's expiry date, so the countdown comes from the date in the form.
+- **Scripts:** the page's CSP allows only its own scripts (no inline ones), with Octokit bundled into the repo, and
+  connections only to `api.github.com`. Every page on `un1tz3r0.github.io` shares one origin, though, so a script on
+  any of them (a demo, say) could read the encrypted token, or reach into an open admin page. Publish only scripts you trust.
+- **Commits are built on the branch as it is when you commit.** Feed entries are merged into that month's file as
+  it stands then, so the hourly pulse and the daily refresh never collide with them. If a file you edited by hand
+  changed on the branch after you opened it, the commit stops instead of overwriting the newer version.
+
+To test locally, run `python3 localserver.py` and open `https://localhost:8443/admin/`. Commits made there are real.
+`uv run --no-project --with playwright python tools/tests/admin_e2e.py` runs the page in Chrome against a faked GitHub.
+
 ## Importing old posts
 
 ```sh
