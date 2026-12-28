@@ -34,9 +34,9 @@ const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g
 const digest = async (...parts) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', te.encode(parts.join('\x1f'))))]
   .map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
 
-/* ---------- signing in: a GitHub App user token, swapped through the admin-auth Worker ---------- */
+/* ---------- the token: made on GitHub, sealed with a password, kept in this browser ---------- */
 
-// admin/config.json: { repo, branch, client_id (the GitHub App's), app (its slug, for the install link), auth (the Worker's URL) }
+// admin/config.json: { repo, branch }
 const Config = {
   async load() {
     const r = await fetch('config.json', { cache: 'no-store' }).catch(() => null);
@@ -45,77 +45,39 @@ const Config = {
   },
 };
 
-class SignedOut extends Error { constructor() { super('Signed out. Sign in again to carry on; staged changes are kept.'); } }
-class NotInstalled extends Error {}
+class Rejected extends Error { constructor() { super('GitHub no longer accepts this token: it has expired or was deleted. Set up a new one; staged changes are kept.'); } }
 
-const b64url = u8 => b64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-
-// The tokens live in localStorage under admin.auth: { access_token, expires, refresh_token, refresh_expires, login },
-// times in ms. An access token lasts eight hours; its refresh token, six months, and works once.
-const Auth = {
-  KEY: 'admin.auth', PENDING: 'admin.signin',
-  cfg: null,
-  redirect: () => location.origin + location.pathname,
+// localStorage admin.vault: { version, repo, iterations, salt, iv, ciphertext, expires (YYYY-MM-DD), sealed }.
+// PBKDF2-SHA256 → AES-256-GCM. The opened token is only ever in memory, so a reload asks for the password again.
+const Vault = {
+  KEY: 'admin.vault', ITERATIONS: 1_000_000, MIN_PASSWORD: 10, DAYS: 90,
   stored() { try { return JSON.parse(localStorage.getItem(this.KEY)); } catch { return null; } },
-  save(t) { localStorage.setItem(this.KEY, JSON.stringify(t)); return t; },
+  save(v) { localStorage.setItem(this.KEY, JSON.stringify(v)); },
   forget() { localStorage.removeItem(this.KEY); },
-  async worker(path, body) {
-    const r = await fetch(new URL(path, this.cfg.auth), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-      .catch(() => { throw new Error(`Could not reach the sign-in Worker at ${this.cfg.auth}.`); });
-    const out = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
-    if (!r.ok || out.error) throw Object.assign(new Error(out.error_description || out.error || `HTTP ${r.status}`), { code: out.error });
-    return out;
+  aad: repo => te.encode(`un1tz3r0-admin-vault:1:${repo}`),
+  async key(password, salt, iterations, use) {
+    const base = await crypto.subtle.importKey('raw', te.encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, { name: 'AES-GCM', length: 256 }, false, [use]);
   },
-  // GitHub's answer, with lifetimes made into times. An app with token expiry turned off sends neither.
-  keep(out, login = null) {
-    const now = Date.now();
-    return this.save({
-      access_token: out.access_token, expires: out.expires_in ? now + out.expires_in * 1e3 : null,
-      refresh_token: out.refresh_token ?? null, refresh_expires: out.refresh_token_expires_in ? now + out.refresh_token_expires_in * 1e3 : null, login,
-    });
+  async seal(token, password, repo, expires) {
+    const salt = random(16), iv = random(12), key = await this.key(password, salt, this.ITERATIONS, 'encrypt');
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: this.aad(repo) }, key, te.encode(token));
+    return { version: 1, repo, iterations: this.ITERATIONS, salt: b64(salt), iv: b64(iv), ciphertext: b64(new Uint8Array(ct)), expires, sealed: isoNow() };
   },
-  // Off to GitHub, with a PKCE challenge and a state that only this tab knows.
-  async begin() {
-    const verifier = b64url(random(32)), state = b64url(random(16));
-    const challenge = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(verifier))));
-    sessionStorage.setItem(this.PENDING, JSON.stringify({ verifier, state, hash: location.hash }));
-    const u = new URL('https://github.com/login/oauth/authorize');
-    u.search = new URLSearchParams({ client_id: this.cfg.client_id, redirect_uri: this.redirect(), state, code_challenge: challenge, code_challenge_method: 'S256' });
-    location.assign(u);
+  async open(v, password) {
+    if (v.version !== 1) throw new Error('This browser holds a token in a format this page does not know. Set up a new one.');
+    const key = await this.key(password, unb64(v.salt), v.iterations, 'decrypt');
+    try { return td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv), additionalData: this.aad(v.repo) }, key, unb64(v.ciphertext))); }
+    catch { throw new Error('Wrong password.'); }
   },
-  // Back from GitHub with ?code=…&state=…: swaps the code for tokens. Does nothing when the URL holds no answer.
-  async finish() {
-    const q = new URLSearchParams(location.search);
-    if (!q.has('code') && !q.has('error')) return;
-    const pending = JSON.parse(sessionStorage.getItem(this.PENDING) ?? 'null');
-    sessionStorage.removeItem(this.PENDING);
-    history.replaceState(null, '', this.redirect() + (pending?.hash ?? ''));
-    if (q.has('error')) throw new Error(`GitHub: ${q.get('error_description') || q.get('error')}`);
-    if (!pending || q.get('state') !== pending.state) throw new Error('That sign-in did not start in this tab. Try again.');
-    this.keep(await this.worker('token', { code: q.get('code'), code_verifier: pending.verifier, redirect_uri: this.redirect() }));
+  daysLeft: v => Math.ceil((new Date(`${v.expires}T00:00`) - Date.now()) / 864e5),
+  // GitHub's token form, filled in. The link can't choose the repository, and token names must be unique, hence the time.
+  link(repo) {
+    const u = new URL('https://github.com/settings/personal-access-tokens/new');
+    u.search = new URLSearchParams({ name: `Site admin ${localInput(new Date()).slice(0, 16).replace('T', ' ')}`,
+      description: `Edits ${repo} from its admin page`, target_name: repo.split('/')[0], expires_in: this.DAYS, contents: 'write' });
+    return u.href;
   },
-  // The stored token with five minutes or more left, refreshed if need be; null when signed out.
-  // Tabs refresh one at a time, since a refresh token works once: the second tab finds the first one's new token.
-  async fresh() {
-    const ok = t => t?.access_token && (t.expires == null || t.expires - Date.now() > 5 * 6e4);
-    if (ok(this.stored())) return this.stored();
-    if (!this.stored()) return null;
-    const run = async () => {
-      const t = this.stored();
-      if (ok(t)) return t;
-      if (!t?.refresh_token || (t.refresh_expires && t.refresh_expires < Date.now())) { this.forget(); return null; }
-      try { return this.keep(await this.worker('token', { refresh_token: t.refresh_token }), t.login); }
-      catch (e) { if (e.code === 'bad_refresh_token') { this.forget(); return null; } throw e; }
-    };
-    return navigator.locks ? navigator.locks.request(this.KEY, run) : run();
-  },
-  // Revokes this browser's token, or with everywhere, the app's authorization and so every browser's tokens.
-  async signOut(everywhere = false) {
-    const t = await this.fresh().catch(() => this.stored());
-    this.forget();
-    if (t?.access_token) await this.worker('revoke', { access_token: t.access_token, everywhere });
-  },
-  installUrl() { return this.cfg?.app ? `https://github.com/apps/${this.cfg.app}/installations/new` : 'https://github.com/settings/installations'; },
 };
 
 /* ---------- the repository, through the git data API ---------- */
@@ -124,39 +86,25 @@ class Conflict extends Error {}
 
 class Repo {
   #blobs = new Map();
-  constructor(full, branch) {
-    this.gh = new Octokit();
-    // Every request takes the current token, so a tab open past the eight hours renews it rather than failing.
-    this.gh.hook.before('request', async o => {
-      const t = await Auth.fresh();
-      if (!t) throw new SignedOut();
-      o.headers.authorization = `token ${t.access_token}`;
-    });
-    this.gh.hook.error('request', e => {
-      if (e.status === 401) { Auth.forget(); throw new SignedOut(); }
-      throw e;
-    });
+  constructor(token, full, branch) {
+    this.gh = new Octokit({ auth: token });
+    this.gh.hook.error('request', e => { throw e.status === 401 ? new Rejected() : e; });
     this.full = full; this.branch = branch;
     [this.owner, this.name] = full.split('/');
   }
   req(route, params = {}) { return this.gh.request(route, { owner: this.owner, repo: this.name, ...params }).then(r => r.data); }
-  // A user token writes only where you can push and the app is installed, so both are checked up front.
   async check() {
     const r = await this.req('GET /repos/{owner}/{repo}');
     if (!r.permissions?.push) throw new Error(`You can read ${this.full} but not push to it.`);
-    const { installations } = (await this.gh.request('GET /user/installations', { per_page: 100 })).data;
-    const inst = installations.find(i => i.account?.login.toLowerCase() === this.owner.toLowerCase());
-    const missing = new NotInstalled(`The app is not installed on ${this.full}. Install it there, then try again.`);
-    if (!inst) throw missing;
-    if (inst.repository_selection === 'selected') {
-      const want = this.full.toLowerCase();
-      for (let page = 1; ; page++) {
-        const { repositories } = (await this.gh.request('GET /user/installations/{installation_id}/repositories', { installation_id: inst.id, per_page: 100, page })).data;
-        if (repositories.some(x => x.full_name.toLowerCase() === want)) break;
-        if (repositories.length < 100) throw missing;
-      }
+  }
+  // The repository's permissions describe you, not the token, so a new token is tried out: it writes a blob that no
+  // commit refers to, which leaves the site and its history as they were.
+  async checkWrite() {
+    try { await this.req('POST /repos/{owner}/{repo}/git/blobs', { content: '\n', encoding: 'utf-8' }); }
+    catch (e) {
+      if (e.status !== 403 && e.status !== 404) throw e;
+      throw new Error(`This token can't write to ${this.full}. On GitHub, give it that repository under "Only select repositories", with Contents set to "Read and write".`);
     }
-    return r;
   }
   async snapshot() {
     const ref = await this.req('GET /repos/{owner}/{repo}/git/ref/{ref}', { ref: `heads/${this.branch}` });
@@ -273,32 +221,41 @@ const Ops = {
 
 const App = new class extends EventTarget {
   cfg = null; login = null; repo = null; snap = null;
-  ops = new Map();
+  ops = new Map(); committing = false;
   on(type, fn) { this.addEventListener(type, fn); }
   emit(type) { this.dispatchEvent(new Event(type)); }
-  async start(cfg) {
-    const repo = new Repo(cfg.repo, cfg.branch);
+  // opened runs once the token has proved good, before the editor appears.
+  async start(token, { fresh = false, opened = null } = {}) {
+    const repo = new Repo(token, this.cfg.repo, this.cfg.branch);
     const [user] = await Promise.all([repo.gh.request('GET /user').then(r => r.data), repo.check()]);
-    Auth.save({ ...Auth.stored(), login: user.login });
-    this.cfg = cfg; this.login = user.login; this.repo = repo;
-    await this.refresh();
-    this.emit('signin');
+    if (fresh) await repo.checkWrite();
+    const snap = await repo.snapshot();
+    await opened?.();
+    this.login = user.login; this.repo = repo; this.snap = snap;
+    this.emit('snap'); this.emit('unlock');
   }
-  async refresh() { this.snap = await this.repo.snapshot(); this.emit('snap'); }
-  // Staged changes survive signing out; they wait for the next sign-in.
-  signedOut() { this.login = this.repo = this.snap = null; this.emit('signout'); }
+  async refresh() {
+    const { repo } = this, snap = await repo.snapshot();
+    if (repo === this.repo) { this.snap = snap; this.emit('snap'); }
+  }
+  // Staged changes survive a lock; they wait for the next unlock.
+  lock() { this.login = this.repo = this.snap = null; this.emit('lock'); }
   stage(op) { this.ops.set(op.key, op); this.emit('stage'); }
   unstage(key) { if (this.ops.delete(key)) this.emit('stage'); }
   async commit(message, log) {
-    const c = await this.repo.commit([...this.ops.values()], message, log);
-    this.ops.clear(); this.emit('stage');
-    await this.refresh();
-    return c;
+    this.committing = true;
+    try {
+      const c = await this.repo.commit([...this.ops.values()], message, log);
+      this.ops.clear(); this.emit('stage');
+      if (this.repo) await this.refresh();
+      return c;
+    } finally { this.committing = false; }
   }
 }();
 
-// Any request that finds the session over (revoked, expired, or signed out in another tab) drops back to sign-in.
-addEventListener('unhandledrejection', ev => { if (ev.reason instanceof SignedOut && App.repo) { App.signedOut(); $('sign-in').fail(ev.reason); } });
+// Any request that finds the token expired or deleted drops back to the start.
+const rejected = e => { if (!(e instanceof Rejected && App.repo)) return false; App.lock(); $('sign-in').show('setup', e); return true; };
+addEventListener('unhandledrejection', ev => rejected(ev.reason));
 
 /* ---------- components ---------- */
 
@@ -322,7 +279,7 @@ class Base extends HTMLElement {
     btn.disabled = true; if (err) err.textContent = '';
     try { return await fn(); }
     catch (e) {
-      if (e instanceof SignedOut && App.repo) { App.signedOut(); $('sign-in').fail(e); return; }
+      if (rejected(e)) return;
       if (err) err.textContent = e.message ?? String(e); else throw e;
     }
     finally { btn.disabled = false; }
@@ -344,45 +301,66 @@ class XIcon extends Base {
 
 class SignIn extends Base {
   static template = 't-sign-in';
-  static css = `:host { display: block; }`;
+  static css = `:host { display: block; }
+    ol { display: grid; gap: 2ex; margin: 0; padding-inline-start: 1.4em; } ol > li::marker { font-weight: 700; color: var(--brand); }
+    ol > li > * + * { margin-block-start: 1ex; }`;
   connectedCallback() {
-    // With tokens already stored (the app wasn't installed yet, say) this retries them; otherwise it's off to GitHub.
-    this.$('#go').onclick = () => this.busy(this.$('#go'), async () => {
-      if (await Auth.fresh()) await App.start(Auth.cfg); else await Auth.begin();
-    });
+    const un = this.$('#unlock'), set = this.$('#setup');
+    un.onsubmit = ev => { ev.preventDefault(); this.busy(this.$('#open'), () => this.open(un)); };
+    set.onsubmit = ev => { ev.preventDefault(); this.busy(this.$('#save'), () => this.save(set)); };
+    this.$('#get').onclick = () => { this.$('#get').href = Vault.link(App.cfg.repo); };
+    this.$('#to-setup').onclick = () => this.show('setup');
+    this.$('#to-unlock').onclick = () => this.show('unlock');
   }
-  ready(cfg) {
-    this.$('.err').textContent = '';
-    this.$('#about').textContent = `Edits and posts to ${cfg.repo} on ${cfg.branch}, committed as you.`;
-    this.$('#go').disabled = !(cfg.client_id && cfg.auth);
+  async open(f) {
+    const token = await Vault.open(Vault.stored(), f.password.value);
+    f.reset();
+    try { await App.start(token); }
+    catch (e) { if (!(e instanceof Rejected)) throw e; this.show('setup', e); }
   }
-  fail(e) {
-    const err = this.$('.err');
-    err.replaceChildren(e.message ?? String(e));
-    if (e instanceof NotInstalled) err.append(' ', h('a', { href: Auth.installUrl(), target: '_blank', rel: 'noopener' }, 'Install the app'));
+  async save(f) {
+    const token = f.token.value.trim();
+    // Classic tokens (ghp_…) reach every repository you have.
+    if (!token.startsWith('github_pat_')) throw new Error('That is not a fine-grained token. Those start with github_pat_.');
+    if (f.password.value.length < Vault.MIN_PASSWORD) throw new Error(`Use a password of at least ${Vault.MIN_PASSWORD} characters.`);
+    if (f.password.value !== f.again.value) throw new Error('The passwords differ.');
+    try {
+      await App.start(token, { fresh: true, opened: async () => Vault.save(await Vault.seal(token, f.password.value, App.cfg.repo, f.expires.value)) });
+    } catch (e) { throw e instanceof Rejected ? new Error('GitHub did not accept that token. Copy it again, whole.') : e; }
+    f.reset();
   }
+  // Shows the password prompt when this browser holds a token and the setup steps when it doesn't, unless told which.
+  show(which = Vault.stored() ? 'unlock' : 'setup', error = null) {
+    const v = Vault.stored(), { repo, branch } = App.cfg, un = this.$('#unlock'), set = this.$('#setup');
+    un.hidden = which !== 'unlock'; set.hidden = which !== 'setup';
+    un.reset(); set.reset();
+    for (const f of [un, set]) f.username.value = repo;
+    for (const el of this.$$('.repo')) el.textContent = repo.split('/')[1];
+    this.$('#get').href = Vault.link(repo);
+    set.expires.value = localInput(new Date(Date.now() + Vault.DAYS * 864e5)).slice(0, 10);
+    set.expires.min = localInput(new Date()).slice(0, 10);
+    this.$('#to-unlock').hidden = !v;
+    const days = v && Vault.daysLeft(v);
+    this.$('#about').textContent = v ? `Edits and posts to ${repo} on ${branch}. The token in this browser ${days > 0 ? `is good for ${plural(days, 'day')}` : 'should have expired by now'}.` : '';
+    this.fail(error);
+    if (which === 'unlock') un.password.focus();
+  }
+  fail(e) { this.$('.err').textContent = e ? e.message ?? String(e) : ''; }
 }
 
 class SessionCard extends Base {
   static template = 't-session-card';
   static css = `:host { display: block; max-inline-size: 44rem; }`;
   connectedCallback() {
-    this.$('#out').onclick = () => this.busy(this.$('#out'), () => signOut(false));
-    this.$('#everywhere').onclick = () => this.busy(this.$('#everywhere'), () => signOut(true));
-    App.on('signin', () => {
-      const t = Auth.stored();
+    this.$('#lock').onclick = () => App.lock();
+    this.$('#replace').onclick = () => { App.lock(); $('sign-in').show('setup'); };
+    this.$('#forget').onclick = () => { Vault.forget(); App.lock(); };
+    App.on('unlock', () => {
       this.$('#login').textContent = App.login;
-      this.$('#until').textContent = t?.refresh_expires ? new Date(t.refresh_expires).toLocaleDateString() : t?.expires ? new Date(t.expires).toLocaleString() : 'no expiry';
+      this.$('#until').textContent = new Date(`${Vault.stored().expires}T00:00`).toLocaleDateString();
       this.$('#repo').textContent = `${App.cfg.repo} · ${App.cfg.branch}`;
-      this.$('#install').href = Auth.installUrl();
     });
   }
-}
-
-// Ends the session here even when revoking fails (offline, say): the token is gone from this browser either way.
-async function signOut(everywhere) {
-  try { await Auth.signOut(everywhere); }
-  finally { App.signedOut(); }
 }
 
 class FeedComposer extends Base {
@@ -615,10 +593,10 @@ class ChangeList extends Base {
         const c = await App.commit(message, s => { log.textContent = `${s}…`; });
         this.$('#message').value = '';
         log.replaceChildren('Pushed ', h('a', { href: c.html_url, target: '_blank', rel: 'noopener' }, c.sha.slice(0, 7)),
-          '. Pages redeploys in a minute or two (', h('a', { href: `https://github.com/${App.repo.full}/actions`, target: '_blank', rel: 'noopener' }, 'Actions'), ').');
+          '. Pages redeploys in a minute or two (', h('a', { href: `https://github.com/${App.cfg.repo}/actions`, target: '_blank', rel: 'noopener' }, 'Actions'), ').');
       } catch (e) {
         log.textContent = '';
-        throw e instanceof Conflict || e instanceof SignedOut ? e : new Error(`GitHub said: ${e.message}`);
+        throw e instanceof Conflict || e instanceof Rejected ? e : new Error(`GitHub said: ${e.message}`);
       }
     });
     this.render();
@@ -657,29 +635,31 @@ const themeIcon = () => $('#theme x-icon').setAttribute('name', document.documen
 $('#theme').onclick = () => { toggleTheme(); themeIcon(); };
 themeIcon();
 
-App.on('signin', () => {
-  $('sign-in').hidden = true; $('#work').hidden = false; $('#signout').hidden = false; $('#who').hidden = false;
-  const t = Auth.stored(), days = t?.refresh_expires ? Math.ceil((t.refresh_expires - Date.now()) / 864e5) : null;
-  $('#expiry').textContent = days == null ? App.login : `${App.login} · sign-in good for ${plural(days, 'day')}`;
-  $('#expiry').classList.toggle('soon', days != null && days < 14);
+App.on('unlock', () => {
+  $('sign-in').hidden = true; $('#work').hidden = false; $('#lock').hidden = false; $('#who').hidden = false;
+  const days = Vault.daysLeft(Vault.stored());
+  $('#expiry').textContent = `${App.login} · ${days > 0 ? `token good for ${plural(days, 'day')}` : 'token due to expire'}`;
+  $('#expiry').classList.toggle('soon', days < 14);
 });
 App.on('snap', () => { $('#who').textContent = `${App.repo.full} · ${App.repo.branch} @ ${App.snap.commit.sha.slice(0, 7)}`; });
-App.on('signout', () => {
-  $('sign-in').hidden = false; $('#work').hidden = true; $('#signout').hidden = true; $('#who').hidden = true; $('#expiry').textContent = '';
-  $('sign-in').ready(Auth.cfg);
+App.on('lock', () => {
+  $('sign-in').hidden = false; $('#work').hidden = true; $('#lock').hidden = true; $('#who').hidden = true; $('#expiry').textContent = '';
+  $('sign-in').show();
 });
 App.on('stage', () => { $('#count').textContent = App.ops.size || ''; });
-$('#signout').onclick = () => signOut(false).catch(e => $('sign-in').fail(e));
+$('#lock').onclick = () => App.lock();
 addEventListener('beforeunload', ev => { if (App.ops.size) ev.preventDefault(); });
 
-// Back from GitHub, or here with a session from last time, or neither.
-(async () => {
-  const si = $('sign-in');
-  try {
-    Auth.cfg = await Config.load();
-    si.ready(Auth.cfg);
-    if (!Auth.cfg.client_id || !Auth.cfg.auth) throw new Error('admin/config.json has no client_id or auth yet. Register the GitHub App and deploy worker/admin-auth (see tools/README.md).');
-    await Auth.finish();
-    if (await Auth.fresh()) await App.start(Auth.cfg);
-  } catch (e) { si.fail(e); }
-})();
+// Forgetting the token in one tab locks the others.
+addEventListener('storage', ev => { if ((ev.key === Vault.KEY || ev.key === null) && !Vault.stored() && App.repo) App.lock(); });
+
+// Locks after half an hour without a key press or click. The clock is compared, not counted, so sleep counts too.
+const IDLE = 30 * 6e4;
+let active = Date.now();
+const idle = () => { if (App.repo && !App.committing && Date.now() - active > IDLE) App.lock(); };
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { idle(); active = Date.now(); }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', idle);
+setInterval(idle, 3e4);
+
+try { App.cfg = await Config.load(); $('sign-in').show(); }
+catch (e) { $('sign-in').fail(e); }

@@ -93,53 +93,39 @@ command says so and the files stay written.
 ## Editing from the browser: admin/
 
 `admin/` is an editor that runs on the live site: compose posts, statuses, links and media for the activity log,
-edit or upload any file in the repo, then commit it all to `master` in one commit through the GitHub API. You sign in
-with GitHub. If you're already signed in to GitHub in that browser, it's one click on Authorize.
+edit or upload any file in the repo, then commit it all to `master` in one commit through the GitHub API. There is no
+server and nothing to register or deploy. You need a GitHub token and a password of your choosing.
 
-Signing in goes through a GitHub App that can only write to this repository. A static page can't finish the sign-in
-alone, because GitHub's token endpoint needs the app's client secret and blocks browser calls (no CORS). So a small
-Cloudflare Worker, `worker/admin-auth/`, does that one step: it swaps the sign-in code, or later a refresh token,
-for a user token and passes it straight back to the page. It stores nothing.
+### Setting up a browser
 
-- **Tokens:** a user token lasts 8 hours, and the page renews it quietly with a refresh token that lasts 6 months
-  and can be used only once. Both are kept in `localStorage` in that browser. Open tabs take turns renewing (Web
-  Locks), so they never spend the same refresh token twice.
-- **Scope:** a token can only do what the app's permissions and your own access both allow. Here that means
-  *Contents: read and write* on this repository and nothing else. Leave the app without *Workflows* permission, so
-  files under `.github/workflows/` can't be changed from the browser.
-- **Ending it:** *Session › Sign out* revokes the token in this browser. *Sign out everywhere* revokes the app's
-  authorization, which ends the session in every browser. Revoking the app in *GitHub › Settings › Applications*
-  does the same.
+Do this once in each browser, and again when the token expires:
+
+1. Open `/admin/` and choose *Get a token from GitHub*. GitHub's form opens with the name, a 90-day expiry and
+   *Contents: Read and write* filled in.
+2. Under *Repository access*, pick *Only select repositories* and choose this repository (the link can't do that for
+   you). Generate the token and copy it.
+3. Paste it into the page, choose a password, and save.
+
+From then on, the password opens the editor.
+
+- **Where the token is:** encrypted in that browser's `localStorage` (PBKDF2-SHA256, 1,000,000 rounds, then
+  AES-256-GCM), never in the repo. Opened, it is only in memory: reloading, *Lock*, or 30 minutes without use asks for
+  the password again. A forgotten password can't be recovered; make a new token.
+- **Scope:** the page takes only fine-grained tokens (`github_pat_…`), and tries a new one out by writing a blob that no
+  commit refers to. It can't tell whether a token also reaches *other* repositories, so step 2 matters. Without
+  *Workflows* permission, files under `.github/workflows/` can't be changed from the browser.
+- **Ending it:** *Session › Forget it in this browser* removes the encrypted token. The token itself works until it
+  expires or you delete it in *GitHub › Settings › Developer settings › Fine-grained tokens*.
+- **Expiry:** GitHub doesn't let a page read a token's expiry date, so the countdown comes from the date in the form.
 - **Scripts:** the page's CSP allows only its own scripts (no inline ones), with Octokit bundled into the repo, and
-  connections only to `api.github.com` and the Worker. The token is safe only as long as no script you don't
-  control can run on the page.
+  connections only to `api.github.com`. Every page on `un1tz3r0.github.io` shares one origin, though, so a script on
+  any of them (a demo, say) could read the encrypted token, or reach into an open admin page. Publish only scripts you trust.
 - **Commits are built on the branch as it is when you commit.** Feed entries are merged into that month's file as
   it stands then, so the hourly pulse and the daily refresh never collide with them. If a file you edited by hand
   changed on the branch after you opened it, the commit stops instead of overwriting the newer version.
 
-### One-time setup
-
-1. **Register a GitHub App** at *GitHub › Settings › Developer settings › GitHub Apps › New GitHub App*:
-   - Homepage URL: `https://un1tz3r0.github.io/`
-   - Callback URLs: `https://un1tz3r0.github.io/admin/` and, for local testing, `https://localhost:8443/admin/`
-   - *Expire user authorization tokens*: on. *Request user authorization during installation*: off. *Device flow*: off.
-   - Webhook: untick *Active*.
-   - Repository permissions: *Contents: Read and write*. Leave everything else at *No access*.
-   - Where can it be installed: *Only on this account*.
-
-   Create it, then note the **Client ID** and the app's slug (the last part of its URL), and generate a **client secret**.
-2. **Install it**: from the app's page, choose *Install App*, then *Only select repositories*, then this repository.
-3. **Deploy the Worker**: put the Client ID in `worker/admin-auth/wrangler.toml`, then:
-   ```sh
-   cd worker/admin-auth
-   npx wrangler deploy                    # prints https://admin-auth.<you>.workers.dev
-   npx wrangler secret put CLIENT_SECRET  # paste the client secret
-   ```
-4. **Point the page at them**: in `admin/config.json` set `client_id`, `app` (the slug) and `auth` (the Worker
-   URL). In the CSP in `admin/index.html`, replace `admin-auth.your-subdomain.workers.dev` with the Worker's host.
-
-To test locally, run `python3 localserver.py` and open `https://localhost:8443/admin/`. The Worker allows that
-origin until you remove it from `ALLOWED_ORIGINS`.
+To test locally, run `python3 localserver.py` and open `https://localhost:8443/admin/`. Commits made there are real.
+`uv run --no-project --with playwright python tools/tests/admin_e2e.py` runs the page in Chrome against a faked GitHub.
 
 ## Importing old posts
 
