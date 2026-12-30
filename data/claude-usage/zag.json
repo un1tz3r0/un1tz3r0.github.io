@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-30T04:29:51Z",
+ "generated": "2026-12-30T05:29:52Z",
  "machine": "zag",
  "publish": [
   "sessions",
@@ -677,22 +677,22 @@
   "2026-12-29": {
    "sessions": 1,
    "tokens": {
-    "in": 64,
-    "out": 67846,
-    "cache_read": 3667204,
-    "cache_write": 260707
+    "in": 72,
+    "out": 70306,
+    "cache_read": 4327275,
+    "cache_write": 268008
    },
    "models": {
-    "claude-opus-5-6": 67910
+    "claude-opus-5-6": 70378
    },
    "repos": {
     "un1tz3r0/vfbd3": {
      "sessions": 1,
      "tokens": {
-      "in": 64,
-      "out": 67846,
-      "cache_read": 3667204,
-      "cache_write": 260707
+      "in": 72,
+      "out": 70306,
+      "cache_read": 4327275,
+      "cache_write": 268008
      }
     }
    }
