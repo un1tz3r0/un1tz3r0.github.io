@@ -1,6 +1,45 @@
 {
- "generated": "2026-12-29T12:24:18Z",
+ "generated": "2026-12-30T09:28:07Z",
  "projects": {
+  "chan_015QdECbYVxZb8P2fjbazZ6L": {
+   "site": [
+    "site"
+   ],
+   "repos": [
+    "un1tz3r0/isotower",
+    "un1tz3r0/un1tz3r0.github.io"
+   ],
+   "first": "2026-12-30",
+   "last": "2026-12-30",
+   "prs": [
+    {
+     "repo": "un1tz3r0/un1tz3r0.github.io",
+     "number": 27,
+     "title": "Build the Isotower demo from its own repo",
+     "url": "https://github.com/un1tz3r0/un1tz3r0.github.io/pull/27",
+     "state": "open",
+     "created": "2026-12-30",
+     "commits": 1,
+     "files": 2,
+     "additions": 6,
+     "deletions": 4,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/isotower",
+     "number": 1,
+     "title": "Isotower v6: settle clashes between objects",
+     "url": "https://github.com/un1tz3r0/isotower/pull/1",
+     "state": "open",
+     "created": "2026-12-30",
+     "commits": 1,
+     "files": 16,
+     "additions": 3648,
+     "deletions": 17,
+     "by": "un1tz3r0"
+    }
+   ]
+  },
   "chan_01FKDa5Rn5Hi2cYoGv1SCGAR": {
    "name": "un1tz3r0.github.io",
    "site": [
@@ -162,9 +201,9 @@
      "created": "2026-10-21",
      "merged": "2026-10-28",
      "commits": 3,
-     "files": 582,
-     "additions": 12135,
-     "deletions": 274,
+     "files": 0,
+     "additions": 0,
+     "deletions": 0,
      "by": "un1tz3r0"
     }
    ]
@@ -181,8 +220,9 @@
      "number": 7,
      "title": "M1 (5/5): asset loader, createEngine, plugin host",
      "url": "https://github.com/un1tz3r0/junxel.js/pull/7",
-     "state": "open",
+     "state": "merged",
      "created": "2026-12-26",
+     "merged": "2026-12-29",
      "commits": 1,
      "files": 22,
      "additions": 1373,
@@ -1139,9 +1179,11 @@
    "un1tz3r0/controlnetvideo",
    "un1tz3r0/diffusers",
    "un1tz3r0/geo",
+   "un1tz3r0/isotower",
    "un1tz3r0/junxel.js",
    "un1tz3r0/oeisrlvr",
    "un1tz3r0/raspi-tools",
+   "un1tz3r0/scissors.js",
    "un1tz3r0/systemd-crypt-automount",
    "un1tz3r0/un1tz3r0.github.io",
    "un1tz3r0/vcvcomplexosc",
@@ -1151,11 +1193,24 @@
    "un1tz3r0/vfbd3",
    "un1tz3r0/video-overlay-animation-studio"
   ],
-  "sessions": 35,
-  "commits": 81,
+  "sessions": 36,
+  "commits": 84,
   "first": "2025-09-04",
-  "last": "2026-12-29",
+  "last": "2026-12-30",
   "prs": [
+   {
+    "repo": "un1tz3r0/vfbd3",
+    "number": 6,
+    "title": "Stream frames to and from the node, and upscale each frame as it is made",
+    "url": "https://github.com/un1tz3r0/vfbd3/pull/6",
+    "state": "merged",
+    "created": "2026-12-30",
+    "merged": "2026-12-30",
+    "commits": 3,
+    "files": 15,
+    "additions": 1426,
+    "deletions": 81
+   },
    {
     "repo": "un1tz3r0/vfbd3",
     "number": 5,
