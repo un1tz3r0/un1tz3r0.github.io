@@ -1709,13 +1709,13 @@
    "projects": {}
   },
   "2026-12-31": {
-   "active": 167,
+   "active": 227,
    "hours": [
     23,
     57,
     32,
+    60,
     55,
-    0,
     0,
     0,
     0,
@@ -1737,15 +1737,16 @@
     0
    ],
    "apps": {
-    "other": 167
+    "other": 227
    },
    "projects": {
     "vfbd3": {
-     "minutes": 33,
-     "files": 12,
+     "minutes": 93,
+     "files": 19,
      "ext": {
-      ".mp4": 8,
-      ".jpg": 4
+      ".mp4": 12,
+      ".jpg": 6,
+      ".orig": 1
      }
     }
    }
