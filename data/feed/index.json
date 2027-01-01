@@ -1,6 +1,13 @@
 {
- "updated": "2026-12-31T12:08:38Z",
+ "updated": "2027-01-01T09:28:15Z",
  "months": [
+  {
+   "month": "2027-01",
+   "count": 2,
+   "kinds": {
+    "commits": 2
+   }
+  },
   {
    "month": "2026-12",
    "count": 60,
