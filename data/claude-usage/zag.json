@@ -1,5 +1,5 @@
 {
- "generated": "2027-01-02T10:46:07Z",
+ "generated": "2027-01-02T11:46:07Z",
  "machine": "zag",
  "publish": [
   "sessions",
@@ -719,6 +719,17 @@
    },
    "models": {
     "claude-opus-5-6": 32002
+   },
+   "repos": {
+    "un1tz3r0/ellipsoid": {
+     "sessions": 2,
+     "tokens": {
+      "in": 88,
+      "out": 31914,
+      "cache_read": 4710489,
+      "cache_write": 349317
+     }
+    }
    }
   }
  }
