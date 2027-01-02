@@ -32,16 +32,29 @@
    "apps": {
     "other": 910
    },
-   "projects": {}
+   "projects": {
+    "ellipsoid": {
+     "minutes": 69,
+     "files": 57,
+     "ext": {
+      ".parquet": 41,
+      ".tsv": 5,
+      "other": 3,
+      ".txt": 3,
+      ".bin": 3,
+      ".md": 1
+     }
+    }
+   }
   },
   "2027-01-02": {
-   "active": 78,
+   "active": 103,
    "hours": [
     22,
     0,
     14,
-    42,
-    0,
+    52,
+    15,
     0,
     0,
     0,
@@ -63,9 +76,17 @@
     0
    ],
    "apps": {
-    "other": 78
+    "other": 103
    },
-   "projects": {}
+   "projects": {
+    "ellipsoid": {
+     "minutes": 7,
+     "files": 1,
+     "ext": {
+      ".sh": 1
+     }
+    }
+   }
   }
  },
  "tz": "-08:00"
