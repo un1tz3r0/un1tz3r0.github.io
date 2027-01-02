@@ -1,8 +1,46 @@
 {
- "generated": "2027-01-01T11:36:48Z",
+ "generated": "2027-01-02T09:26:33Z",
  "projects": {
+  "chan_01KMtFiPXaFZ7t8A3YHhniUs": {
+   "repos": [
+    "un1tz3r0/ellipsoid"
+   ],
+   "first": "2027-01-01",
+   "last": "2027-01-01",
+   "prs": [
+    {
+     "repo": "un1tz3r0/ellipsoid",
+     "number": 2,
+     "title": "Pick the newest installed g++ in build.sh",
+     "url": "https://github.com/un1tz3r0/ellipsoid/pull/2",
+     "state": "merged",
+     "created": "2027-01-01",
+     "merged": "2027-01-02",
+     "commits": 1,
+     "files": 2,
+     "additions": 30,
+     "deletions": 3,
+     "by": "un1tz3r0"
+    },
+    {
+     "repo": "un1tz3r0/ellipsoid",
+     "number": 1,
+     "title": "Add the MIT license and explain how to rebuild the corpora",
+     "url": "https://github.com/un1tz3r0/ellipsoid/pull/1",
+     "state": "merged",
+     "created": "2027-01-01",
+     "merged": "2027-01-02",
+     "commits": 1,
+     "files": 2,
+     "additions": 58,
+     "deletions": 6,
+     "by": "un1tz3r0"
+    }
+   ]
+  },
   "chan_015QdECbYVxZb8P2fjbazZ6L": {
    "site": [
+    "isotower",
     "site"
    ],
    "repos": [
@@ -17,8 +55,9 @@
      "number": 27,
      "title": "Build the Isotower demo from its own repo",
      "url": "https://github.com/un1tz3r0/un1tz3r0.github.io/pull/27",
-     "state": "open",
+     "state": "merged",
      "created": "2026-12-30",
+     "merged": "2027-01-02",
      "commits": 1,
      "files": 2,
      "additions": 6,
@@ -30,8 +69,9 @@
      "number": 1,
      "title": "Isotower v6: settle clashes between objects",
      "url": "https://github.com/un1tz3r0/isotower/pull/1",
-     "state": "open",
+     "state": "merged",
      "created": "2026-12-30",
+     "merged": "2027-01-02",
      "commits": 1,
      "files": 16,
      "additions": 3648,
@@ -58,8 +98,9 @@
      "number": 26,
      "title": "Link gallery images and albums to projects",
      "url": "https://github.com/un1tz3r0/un1tz3r0.github.io/pull/26",
-     "state": "open",
+     "state": "merged",
      "created": "2026-12-28",
+     "merged": "2027-01-02",
      "commits": 1,
      "files": 8,
      "additions": 186,
@@ -201,9 +242,9 @@
      "created": "2026-10-21",
      "merged": "2026-10-28",
      "commits": 3,
-     "files": 582,
-     "additions": 12135,
-     "deletions": 274,
+     "files": 0,
+     "additions": 0,
+     "deletions": 0,
      "by": "un1tz3r0"
     }
    ]
@@ -1167,6 +1208,7 @@
    "blenderlauncher",
    "controlnetvideo",
    "geo",
+   "isotower",
    "oeisrlvr",
    "overlay",
    "site",

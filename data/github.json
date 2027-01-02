@@ -1,5 +1,5 @@
 {
- "generated": "2027-01-01T11:36:46Z",
+ "generated": "2027-01-02T09:26:24Z",
  "user": "un1tz3r0",
  "repos": {
   "un1tz3r0/BluetoothPanel": {
@@ -594,6 +594,24 @@
     "2026-07-07": 6
    }
   },
+  "un1tz3r0/ellipsoid": {
+   "url": "https://github.com/un1tz3r0/ellipsoid",
+   "description": "Probabilistic text embeddings from scratch in C++23: text in, oriented Gaussian out",
+   "language": "C++",
+   "stars": 0,
+   "private": false,
+   "archived": false,
+   "created": "2027-01-01",
+   "commits": 5,
+   "first": "2027-01-01",
+   "last": "2027-01-01",
+   "days": {
+    "2027-01-01": 5
+   },
+   "claude": {
+    "2027-01-01": 3
+   }
+  },
   "un1tz3r0/finetunepixelartdiffusion": {
    "url": "https://github.com/un1tz3r0/finetunepixelartdiffusion",
    "description": "Fine tune a pixelart diffusion model with isometric dataset.",
@@ -757,7 +775,7 @@
    "url": "https://github.com/un1tz3r0/gpusoftstartd",
    "description": "GPU power-limit soft-start daemon — ramps power slowly to prevent PSU over-current trips",
    "language": "Shell",
-   "stars": 0,
+   "stars": 1,
    "private": false,
    "archived": false,
    "created": "2026-06-27",
@@ -811,13 +829,14 @@
    "private": false,
    "archived": false,
    "created": "2026-12-30",
-   "commits": 3,
+   "commits": 4,
    "first": "2026-12-27",
-   "last": "2026-12-30",
+   "last": "2027-01-01",
    "days": {
     "2026-12-27": 1,
     "2026-12-28": 1,
-    "2026-12-30": 1
+    "2026-12-30": 1,
+    "2027-01-01": 1
    },
    "claude": {
     "2026-12-30": 1
@@ -849,9 +868,9 @@
    "private": false,
    "archived": false,
    "created": "2026-12-04",
-   "commits": 21,
+   "commits": 22,
    "first": "2026-12-03",
-   "last": "2026-12-29",
+   "last": "2027-01-01",
    "days": {
     "2026-12-03": 2,
     "2026-12-04": 1,
@@ -861,7 +880,8 @@
     "2026-12-19": 8,
     "2026-12-21": 2,
     "2026-12-26": 1,
-    "2026-12-29": 1
+    "2026-12-29": 1,
+    "2027-01-01": 1
    },
    "claude": {
     "2026-12-03": 2,
@@ -1528,7 +1548,7 @@
    "private": false,
    "archived": false,
    "created": "2017-11-01",
-   "commits": 1684,
+   "commits": 1707,
    "first": "2023-02-07",
    "last": "2027-01-01",
    "days": {
@@ -1621,7 +1641,7 @@
     "2026-12-29": 23,
     "2026-12-30": 15,
     "2026-12-31": 27,
-    "2027-01-01": 3
+    "2027-01-01": 26
    },
    "claude": {
     "2026-10-21": 1,
