@@ -30,6 +30,12 @@ def image_fields(p: argparse.ArgumentParser) -> None:
     p.add_argument('--alt', help='what the image shows, for screen readers')
     p.add_argument('--date', help='YYYY, YYYY-MM or YYYY-MM-DD (add: read from EXIF or the file when left out)')
     p.add_argument('--location')
+    project_option(p)
+
+
+def project_option(p: argparse.ArgumentParser) -> None:
+    p.add_argument('--project', action='append', dest='projects', metavar='ID',
+                   help="a project it shows, linked from the site (repeatable; replaces the list; --project '' clears it)")
 
 
 def album_fields(p: argparse.ArgumentParser, flags: bool = True) -> None:
@@ -38,6 +44,7 @@ def album_fields(p: argparse.ArgumentParser, flags: bool = True) -> None:
     p.add_argument('--description', help='markdown; - reads stdin, @FILE reads a file')
     p.add_argument('--date', help='YYYY, YYYY-MM or YYYY-MM-DD')
     p.add_argument('--location')
+    project_option(p)
     if flags:
         p.add_argument('--featured', action=argparse.BooleanOptionalAction, default=None, help="show in the gallery's carousel")
         p.add_argument('--hidden', action=argparse.BooleanOptionalAction, default=None, help='keep it, but off the site')
@@ -230,12 +237,12 @@ async def gallery(a: argparse.Namespace, site: Path, media: dict) -> tuple[list[
         case 'image', 'ls':
             return [g.list_images(a.album, a.refs or None)], g
         case 'image', 'add':
-            fields = given(a, ('title', 'caption', 'alt', 'date', 'location')) | ({'hidden': True} if a.hidden else {})
+            fields = given(a, ('title', 'caption', 'alt', 'date', 'location', 'projects')) | ({'hidden': True} if a.hidden else {})
             return await g.add(a.sources, a.to, where(a.at), fields, a.id, a.refresh, a.jobs), g
         case 'image', 'rm':
             return g.remove(a.refs, a.album), g
         case 'image', 'edit':
-            return g.edit_image(a.ref, given(a, ('title', 'caption', 'alt', 'date', 'location'))), g
+            return g.edit_image(a.ref, given(a, ('title', 'caption', 'alt', 'date', 'location', 'projects'))), g
         case 'image', ('show' | 'hide'):
             return g.set_hidden(a.refs, verb == 'hide'), g
         case 'image', 'move':
@@ -252,13 +259,13 @@ async def gallery(a: argparse.Namespace, site: Path, media: dict) -> tuple[list[
         case 'album', 'ls':
             return [g.list_albums()], g
         case 'album', 'create':
-            return g.create(a.name, a.refs, given(a, ('title', 'subtitle', 'description', 'date', 'location', 'featured', 'hidden')), where(a.at)), g
+            return g.create(a.name, a.refs, given(a, ('title', 'subtitle', 'description', 'date', 'location', 'projects', 'featured', 'hidden')), where(a.at)), g
         case 'album', 'rm':
             return g.delete(a.albums, a.purge), g
         case 'album', 'rename':
             return g.rename_album(a.album, a.new), g
         case 'album', 'edit':
-            return g.edit_album(a.album, given(a, ('title', 'subtitle', 'description', 'date', 'location', 'featured', 'hidden', 'cover', 'thumb'))), g
+            return g.edit_album(a.album, given(a, ('title', 'subtitle', 'description', 'date', 'location', 'projects', 'featured', 'hidden', 'cover', 'thumb'))), g
         case 'album', 'add':
             return g.attach(a.album, a.refs, where(a.at)), g
         case 'album', 'remove':

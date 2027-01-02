@@ -78,7 +78,7 @@ def test_fields_keep_order_and_validate(site):
     for bad in ([('date', 'June')], [('src', 'x')], [('a', '1'), ('a', '2')]):
         with pytest.raises(Problem):
             s.set_fields(item, bad)
-    assert S.known_fields(item) == ['caption', 'alt', 'date', 'location', 'hidden']
+    assert S.known_fields(item) == ['caption', 'alt', 'date', 'location', 'projects', 'hidden']
 
 
 def test_albums(site):
