@@ -2,8 +2,10 @@
  "demos": [
   {"id": "isotower", "title": "Isotower", "path": "demos/isotower/", "thumb": "demos/thumbs/isotower.jpg", "project": "isotower", "added": "2026-12-27",
    "featured": true, "poster": "demos/isotower/media/poster.jpg", "loop": "demos/isotower/media/loop.mp4", "subtitle": "An apartment tower that never stops being built",
-   "summary": "An endless isometric tower that builds itself storey by storey. Climb it, turn it, roll a new seed, and shape it with 260 controls, from pipes and gardens to neon and holograms.",
-   "tags": ["webgl2", "procedural", "generative art"]},
+   "summary": "An endless isometric tower that builds itself storey by storey. Climb it, turn it, roll a new seed, and shape it with over 260 controls, from pipes and gardens to neon and holograms.",
+   "tags": ["webgl2", "procedural", "generative art"],
+   "build": {"repo": "https://github.com/un1tz3r0/isotower.git", "ref": "main",
+             "run": ["rm -rf dist && mkdir dist && cp -r *.html media dist"], "copy": {"dist": "."}}},
   {"id": "icons", "title": "Material Icon Studio", "path": "demos/icons/", "thumb": "demos/thumbs/icons.jpg", "project": "icons", "added": "2026-11-18",
    "summary": "Compose SVG images from 250+ free icon sets, shapes, paths and open typefaces on a snapping canvas, combine them with exact boolean operations, and export a clean SVG or PNG.",
    "tags": ["svg", "geometry", "pwa"],
